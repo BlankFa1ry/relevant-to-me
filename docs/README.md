@@ -6,6 +6,14 @@
 ![Platform](https://img.shields.io/badge/Platform-Android%20(V1)-3DDC84.svg)
 ![Status](https://img.shields.io/badge/Version-0.7.2-B26A2C.svg)
 
+## 下载
+
+- **最新版**：[GitHub Release · v0.7.2](https://github.com/BlankFa1ry/relevant-to-me/releases/tag/v0.7.2)
+- **官方直链**：[relevant-to-me-0.7.2-android-release.apk](https://github.com/BlankFa1ry/relevant-to-me/releases/download/v0.7.2/relevant-to-me-0.7.2-android-release.apk)（141,216,413 字节）
+- **国内加速**（第三方免费代理，可能失效或限速，以官方直链为准）：[ghproxy.net 加速下载](https://ghproxy.net/https://github.com/BlankFa1ry/relevant-to-me/releases/download/v0.7.2/relevant-to-me-0.7.2-android-release.apk)
+- **校验值**：APK SHA-256 `EE53C7A675FE68837A9F173C61C77F06B444E83C4ADFD4D2217FA2351027392B`；签名证书 SHA-256 `cda57bbc3da42de34bb09d23fa10e24063de27dab1ceacc35d3ed1e3438908ed`
+- 安装包只放在 GitHub Releases 附件中，不提交进 Git 仓库。
+
 > **开源承诺**：本应用**不含任何服务端、不收集任何遥测数据**。所有订阅、文章、笔记、水位、向量与本地统计只存在你的手机本地 SQLite；AI 能力采用 BYOK（自带 Key），请求只发往你自己配置的端点。**v0.3 起内置一个端侧语义小模型（约 24MB），断网也能「读懂」文章之间的意思相近。**
 >
 > **隐私口径（v0.7.2，沿用 v0.5.2 方案 B 并如实说明）**：应用不内置任何遥测、广告或统计 SDK，除订阅源与自配 AI 端点外不主动请求第三方域名；「存一篇好文章」（v0.6 起统一命名，现定位为存档入口，不写读完 / 水位证据）仅在你主动粘贴 http(s) 链接后请求该页面（不批量抓取、不绕过登录 / 验证码 / 签名，401/403 即停并提示，可只存链接 + 备注），「内置离线内容包」不联网，「本地书架」只解析你主动选择的本地 TXT / Markdown / EPUB 文件、正文只存本机不上传不联网抓书，「RSSHub 桥接」不内置默认实例且仅在你确认后访问你填的地址；「AI 陪读」仅在你已配置 Key 且未熔断时把本机阶梯 / 证据册摘要 / 水位变化发往你配置的模型服务，未配置或熔断时自动显示离线规则建议，AI 不参与今日流主筛选。**阅读原文**时，在你的操作下由应用内 WebView 加载原文站点，该站点可能收到你的 IP、UA 与 Cookie（默认禁用脚本、进入/跨站/退出清空 Cookie、拦非 http(s) 与文件下载，个别站点需脚本时由你二次确认才启用）。**正文图片默认不自动加载，需点按后加载。**
