@@ -1,7 +1,7 @@
 name: relevant_to_me
 description: 「与我有关」— 以读者知识水位为中心的本地优先 AI 阅读器（BYOK · 无服务器 · 数据不出设备）。
 publish_to: 'none'
-version: 0.7.2+13
+version: 0.7.3+14
 
 environment:
   sdk: ^3.14.0

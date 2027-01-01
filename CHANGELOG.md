@@ -2,6 +2,17 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.7.3] - 2027-01-01
+
+主题：**V0.7.3 首页路线入口常驻与上手卡滚动定位**。版本 `kAppVersion='0.7.3'`，`pubspec version: 0.7.3+14`；数据库 `schemaVersion=4`，共 **21 张表**（结构未变）；沿用同一正式证书 SHA-256 `cda57bbc3da42de34bb09d23fa10e24063de27dab1ceacc35d3ed1e3438908ed`（alias `relevant_to_me_052`），可覆盖 v0.7.2 / v0.7.1 / v0.7.0 / v0.6.2 / v0.5.2。未新增第三方 Dart 依赖、第三方域名、云端 / 社区 / 书城 / 广告 / 推送或遥测；离线优先，未配 AI Key 全部能力可用；隐私沿用方案 B；ZPD 守门与双向校准未放宽。**真机安装与交互项全部标「待实测」。**
+
+### 新增与改动
+- **首页路线入口常驻**：`today_page.dart` 的路线卡不再只在已有路线时出现——无路线时显示「生成我的 7 天路线」，有路线时显示进度与「已完成 X / Y 步 · 继续路线」；今日精选列表、无订阅空态与今日已读完空态都保留入口，不再依赖 3 步上手卡第③步才能进入 `PathPage`。
+- **上手卡第②步滚动定位**：点击「去看今日精选」后先本地收起并持久化上手卡，再在下一帧平滑滚动到第一条今日精选（`Scrollable.ensureVisible`，320ms，`easeOutCubic`，顶部留白 8%）；没有今日精选时给轻提示，不再只弹提示。
+- **新增 smoke 测试**：`test/route_entry_smoke_test.dart` 覆盖「关闭上手卡且无路线时仍能进入路线页」，并校验持久化标记为 `1`、常驻入口仍在、点击后进入 `PathPage` 并显示「7 天主题路线」；测试收尾先卸载页面再清理数据库，避免失败时卡住。
+- **文档与口径同步**：`README` / `docs/README` / `exports/README` / `CHANGELOG` / `docs/CHANGELOG` / `exports/CHANGELOG` / `docs/验收对照.md` / `PRIVACY.md` / `SECURITY.md` / Issue 模板与 CI 注释统一 0.7.3、258 例测试与 73 条 info；README 下载与校验值切换到 v0.7.3。
+- **验证**：`flutter analyze --no-pub` 0 error / 0 warning（73 条 info：原 72 条既有 info + 新增测试文件的 `material.dart` 弃用提示）；`flutter test --no-pub` **258 通过 / 0 失败**（v0.7.2 基线 257 + 新增 `test/route_entry_smoke_test.dart` 1 例）；`flutter build apk --release --no-pub` 成功，产物 `exports/relevant-to-me-0.7.3-android-release.apk`（141216413 字节；APK SHA-256 `970AF115FD97506DFDB938F35367925528015B7C35C558892F79BDA94DA1A109`）；`apksigner verify --print-certs` 复核证书 SHA-256 `cda57bbc3da42de34bb09d23fa10e24063de27dab1ceacc35d3ed1e3438908ed`，与 v0.7.2 一致，可直接覆盖安装。**真机安装 / 上手卡滚动观感 / 无路线入口点击等交互项全部「待实测」。**
+
 ## [0.7.2] - 2027-01-01
 
 主题：**V0.7.2 提示词防线加固、分享卡重做与本地相册保存（N1→N5）**。版本 `kAppVersion='0.7.2'`，`pubspec version: 0.7.2+13`；数据库 `schemaVersion=4`，共 **21 张表**（结构未变）；沿用同一正式证书 SHA-256 `cda57bbc3da42de34bb09d23fa10e24063de27dab1ceacc35d3ed1e3438908ed`（alias `relevant_to_me_052`），可覆盖 v0.7.1 / v0.7.0 / v0.6.2 / v0.5.2。未新增第三方 Dart 依赖、第三方域名、云端 / 社区 / 书城 / 广告 / 推送、分享埋点或遥测；离线优先，未配 AI Key 全部能力可用；隐私沿用方案 B；ZPD 守门与双向校准未放宽。**真机安装与交互项全部标「待实测」。**

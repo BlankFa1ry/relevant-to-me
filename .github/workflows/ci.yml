@@ -29,7 +29,7 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      # 既有基线含 72 条 info；error / warning 仍阻断，info 不阻断 CI。
+      # 既有基线含 73 条 info；error / warning 仍阻断，info 不阻断 CI。
       - name: Analyze
         run: flutter analyze --no-pub --no-fatal-infos
 

@@ -2,7 +2,7 @@
 library;
 
 const String kAppName = '与我有关';
-const String kAppVersion = '0.7.2';
+const String kAppVersion = '0.7.3';
 const String kAppTagline = '以你的知识水位为中心，重组信息流';
 
 /// 内容供给第二层（v0.6 S3）：用户主动「存一篇好文章」带入的文章用这个哨兵 subscriptionId，
