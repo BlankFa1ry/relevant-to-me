@@ -166,6 +166,8 @@ class FeedService {
         await (db.delete(db.cooldownItems)..where((t) => t.articleId.isIn(artIds))).go();
         await (db.delete(db.aiArtifacts)..where((t) => t.entityKey.isIn(artIds.map((e) => '$e').toList()))).go();
         await (db.delete(db.articleEmbeddings)..where((t) => t.articleId.isIn(artIds))).go();
+        // v0.8.0：删除未完成的路线文章步骤，避免路线里留下打不开、永远完不成的死步骤。
+        await (db.delete(db.pathSteps)..where((t) => t.articleId.isIn(artIds) & t.done.equals(false))).go();
         await (db.delete(db.articles)..where((t) => t.id.isIn(artIds))).go();
       }
       await (db.delete(db.subscriptions)..where((t) => t.id.equals(id))).go();

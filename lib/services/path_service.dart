@@ -102,6 +102,27 @@ class PathService {
     return PathView(path: p, steps: await stepsOf(p.id));
   }
 
+  /// v0.8.0：按 pathId 读取任意状态（含 completed / archived）的路线视图。
+  Future<PathView?> pathViewById(int pathId) async {
+    final p = (await (db.select(db.learningPaths)..where((t) => t.id.equals(pathId))).getSingleOrNull());
+    if (p == null) return null;
+    return PathView(path: p, steps: await stepsOf(p.id));
+  }
+
+  Future<bool> isStepDone(int stepId) async {
+    final row = await (db.select(db.pathSteps)..where((t) => t.id.equals(stepId))).getSingleOrNull();
+    return row?.done == true;
+  }
+
+  /// v0.8.0：给已经完成的步骤补一个幂等的完成回执，避免详情页/路线页双写时把「已完成」误报成失败。
+  Future<PathCompletion?> completionOfStep(int stepId) async {
+    final row = await (db.select(db.pathSteps)..where((t) => t.id.equals(stepId))).getSingleOrNull();
+    if (row == null || !row.done) return null;
+    final prog = await progressOfStep(stepId);
+    if (prog == null) return null;
+    return PathCompletion(step: row, progress: prog, waterChange: null);
+  }
+
   static ({String question, String explanation}) splitCheckContent(String content) {
     final idx = content.indexOf('解析：');
     if (idx > 0) {

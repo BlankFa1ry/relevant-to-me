@@ -2,6 +2,26 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.8.0] - 2027-01-01
+
+主题：**V0.8.0 趣味化与阅读仪式升级 —— 每日阅读签、今日首读、水位地形图、自动书封、7 天小径与完成仪式**。版本 `kAppVersion='0.8.0'`，`pubspec version: 0.8.0+16`；数据库 `schemaVersion=4`，共 **21 张表**（结构未变）；沿用同一正式证书 SHA-256 `cda57bbc3da42de34bb09d23fa10e24063de27dab1ceacc35d3ed1e3438908ed`（alias `relevant_to_me_052`），可覆盖 v0.7.4 / v0.7.3 / v0.7.2 / v0.7.1 / v0.7.0 / v0.6.2 / v0.5.2。未新增第三方 Dart 依赖、第三方域名、云端 / 社区 / 书城 / 广告 / 推送或遥测；离线优先，未配 AI Key 全部能力可用；隐私沿用方案 B；ZPD 守门与双向校准未放宽。**真机安装与全新界面观感标「待实测」。**
+
+### 新增与改动
+- **每日阅读签**：新增 `lib/ui/widgets/delight.dart`，内置 12 条「宜 / 忌 + 签面 + 签语 + 今日小建议」，`dailyOracleFor(date, shift)` 按日期确定性取签；`DailyOracleCard` 采用票根 + 印章样式，右侧「换一签」带轻触感与 220ms 切换动画。今日流顶部（含有空态）都先看到今日签。
+- **今日首读 Hero**：`today_page.dart` 首屏重排为「每日阅读签 → 今日首读 Hero → 紧凑工具行 → 路线卡 → 复习卡 → 其余精选」；原 4 个等高工具方块改为一行轻量图标入口（保留 搜索 / 成长回顾 / 冷却池 / 稍后再读 文本）；`_HeroPickCard` 用暖纸渐变、巨号淡「01」、橙色「今日首读」标、21.5px 标题与推荐理由引用条，底部「开始读这篇」+ 稍后 / 不感兴趣；全部读完显示庆祝 Hero；其余精选卡增加 01/02 序号。保留 `_firstPickKey` 让上手卡第②步滚动继续有效。
+- **知识地图水位地形图**：头卡改为墨绿水波渐变 + `_WaterWavePainter` 纹理，原大段规则说明收进 `?`（`map-water-info`）弹窗；新增 `_WaterTerraceCard`（`water-terrace-card`）按 Lv.5→Lv.0 画水位地形图；领域卡增加水位色圆角首字徽章。
+- **自动书封**：`book_reader_page.dart` 新增 `_BookCover`（58×84，6 套纸感渐变按书名 hash 选色，书脊、书名前两字、在读 / 读完 / 格式标签与进度），书架卡片改为「书封 + 信息列」；顶部说明精简。
+- **7 天路线小径与完成仪式**：`path_page.dart` 新增 `_dayTrail`（`path-day-trail`，7 个可点节点 `path-day-node-$day`，点击滚动到对应天），文案改为更轻松的「每天走一小格，不赶路」；`showCelebrationDialog` 一次性入场动画（不循环），按场景显示通关 / 水位涨一格 / 答对 / 明天再见 / 点亮一步，通关弹层可跳成果卡。
+- **复习页正向反馈与不闪屏**：`review_page.dart` 改为本地队列状态加载，答题后不再全屏转圈；答错卡片保留在「刚答错 · 明天再练」区并展示正确答案、解析与「加回当前路线再练一次」；连对 2 次内化时弹完成仪式。
+- **顺手修复高优审计项**：A01 导入备份后删除本机 Keystore 的 API Key；A02 删除订阅时清理未完成路线文章步骤（`feed_service.dart`）；A04 详情页读完返回路线不再误报「没读完」（`path_service.dart` 新增 `pathViewById` / `isStepDone` / `completionOfStep`，`path_page.dart` 幂等同步）；A05 最后一步完成后「通关」弹层可达；A07 复习答错解析可见且不闪屏。
+- **新增测试**：`test/v08_delight_test.dart` 7 例（每日签确定性与换签、每日签组件、今日流 Hero + 紧凑工具入口、地图水位地形图、路线幂等回执、删订阅清路线步骤、复习答错解析常驻且无转圈）。
+- **文档与口径同步**：`README` / `docs/README` / `exports/README` / `CHANGELOG` / `docs/CHANGELOG` / `exports/CHANGELOG` / `docs/验收对照.md` / `PRIVACY.md` / `SECURITY.md` / Issue 模板统一 0.8.0、267 例测试与 76 条 info；下载链接与校验值切换到 v0.8.0。
+
+### 验证
+- `flutter analyze --no-pub`：**0 error / 0 warning**（76 条 info，均为既有风格 / 弃用提示）。
+- `flutter test --no-pub`：**267 通过 / 0 失败**（v0.7.4 基线 260 + v0.8 新增 7 例；版本断言同步到 `0.8.0`）。
+- `flutter build apk --release --no-pub` 成功，产物 `exports/relevant-to-me-0.8.0-android-release.apk`（141,413,533 字节；APK SHA-256 `4D23852208CA85BE3BAEC9E2157177DAE7A823377D4D4D0D22C06AEF29446855`）；`apksigner verify --print-certs` 证书 SHA-256 `cda57bbc3da42de34bb09d23fa10e24063de27dab1ceacc35d3ed1e3438908ed`，`aapt dump badging` 确认 versionName `0.8.0` / versionCode `16`，可直接覆盖安装。**真机覆盖安装、新界面观感（每日签 / Hero / 水位地形图 / 书封 / 7 天小径 / 完成弹层 / 复习答错解析与完成仪式）及真实 AI 端点等交互项全部「待实测」。**
+
 ## [0.7.4] - 2027-01-01
 
 主题：**V0.7.4 修复 AI 陪读循环刷新导致路线页 / 今日流 / 书架闪烁卡顿**。版本 `kAppVersion='0.7.4'`，`pubspec version: 0.7.4+15`；数据库 `schemaVersion=4`，共 **21 张表**（结构未变）；沿用同一正式证书 SHA-256 `cda57bbc3da42de34bb09d23fa10e24063de27dab1ceacc35d3ed1e3438908ed`（alias `relevant_to_me_052`），可覆盖 v0.7.3 / v0.7.2 / v0.7.1 / v0.7.0 / v0.6.2 / v0.5.2。未新增第三方 Dart 依赖、第三方域名、云端 / 社区 / 书城 / 广告 / 推送或遥测；离线优先，未配 AI Key 全部能力可用；隐私沿用方案 B；ZPD 守门与双向校准未放宽。**真机安装与交互项全部标「待实测」。**
@@ -57,8 +77,6 @@
 ## [0.7.0] - 2026-12-29
 
 主题：**功能终局收口（U1→U8 一次性完成）**。版本 `kAppVersion='0.7.0'`，`pubspec version: 0.7.0+11`；数据库 `schemaVersion=4`，共 **21 张表**（新增 `books` / `book_chapters` / `growth_artifacts` / `review_items`，`path_steps` 增 `options_json / answer / explanation / chapter_ref`，`path_progress` 增 `answer_text / answer_correct / feedback`）；沿用同一正式证书 SHA-256 `cda57bbc3da42de34bb09d23fa10e24063de27dab1ceacc35d3ed1e3438908ed`（alias `relevant_to_me_052`），可覆盖 v0.6.2 / v0.5.2。未新增第三方 Dart 依赖、第三方域名、云端 / 社区 / 书城 / 广告 / 推送；离线优先，未配 AI Key 全部能力可用；隐私沿用方案 B；ZPD 守门与 v0.5.2 双向校准未放宽。**真机安装与交互项全部标「待实测」。**
-
-> 补记（v0.7.1 M6）：v0.7.0 为本轮之前发布的终局收口版本，当时全量 230 例通过；v0.7.1 在此基础上整改交互动线后全量 243 例通过。
 
 ### 新增与改动
 - **U1 路线真完成**：`lib/domain/reading_evidence.dart` 抽出统一规则（滚到底 ≥97% / 有效停留 45 秒且读到一半 / 概念卡 15 秒）；`path_service.dart` 重写 `completeStep`（article / chapter 直接调用恒返回 null，必须经真实读完的 `syncArticleCompletion` / `syncChapterCompletion` 回写并复用已写证据；自检 3 选 1 答对才写 `highlightUnderstood` 并完成，答错写 `highlightNotRead`、保存解析、不完成、次日复习；概念卡停留 ≥15 秒或自评「我看懂了 / 还不懂」；同一步骤单飞防抖防连点重复写证据）；`path_page.dart` 自检选项 / 概念展开 / 去文章或章节真实读完；`article_detail_page.dart` 读完自动同步路线。

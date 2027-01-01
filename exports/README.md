@@ -2,9 +2,9 @@
 
 把「你订阅了什么」升级为「你现在应该读什么」——以读者知识水位为中心、按维果茨基最近发展区（ZPD）重组信息流的开源 AI 阅读器。
 
-[![Version](https://img.shields.io/badge/Version-0.7.4-B26A2C.svg)](#下载与校验)
+[![Version](https://img.shields.io/badge/Version-0.8.0-B26A2C.svg)](#下载与校验)
 [![Flutter](https://img.shields.io/badge/Flutter-3.50-02569B.svg)](https://flutter.dev)
-[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-2E6B5E.svg)](../LICENSE)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-2E6B5E.svg)](LICENSE)
 
 > 只推「水位内（复习）」和「水位 +1（够得着）」的内容；本地优先、开源、零遥测，不配置 AI Key 也能完整使用。官网：[https://freeidea.cc](https://freeidea.cc) · 开发者：虽不失本心
 
@@ -13,6 +13,7 @@
 - **ZPD 严格守门**：领域水位 0–5 级，由读完 / 高亮自评「懂」/「太难」等真实证据双向校准；太远内容先进冷却池，加载更多也不放宽水位，目标与画像只影响同水位内排序和理由。
 - **三层内容供给**：首启 11 个精选 RSS 源 + 67 个可选推荐源（共 78 个）；可粘贴链接「存文章」；内置 32 条公版 / CC0 离线内容包，外部断流时按水位补位。
 - **7 天主题路线**：首页常驻「生成 / 继续 7 天路线」入口（无路线也能随时开始）；按目标与水位生成“文章 + 书籍章节 + 概念卡 + 自检题”，必须真实读完 / 答对 / 完成自评才写证据；配套间隔复习、成长证据册与 AI 陪读（未配 Key 自动降级离线建议）。
+- **每日阅读仪式与记忆点**：今日流顶部有「今日阅读签」（宜 / 忌 + 签语，可换一签）与「今日首读」主推荐卡；知识地图用水位地形图展示各领域水位，路线页用 7 天小径标记进度，书架为每本书自动生成纸感书封，读完 / 内化 / 通关都有一次性的完成仪式弹层。
 - **本地书架**：导入自己的 TXT / Markdown / EPUB（原生解析，无额外 Dart 依赖），本地切章与难度评估，按水位和领域筛选；章节读完复用同一套真实阅读口径。
 - **离线优先 · BYOK**：端侧 `bge-small-zh-v1.5` 量化语义模型约 24MB，断网也能算相关性；AI 仅使用你自己配置的 OpenAI 兼容端点，Key 存 Android Keystore，不参与今日流主筛选。
 
@@ -26,10 +27,11 @@
 
 ## 它能做什么
 
-- **今日流**：每日首批 10 条，附一句本地规则或 AI 理由；只推水位内与水位 +1，上滑最多加载到 40 条；「不感兴趣」按 4 类原因进冷却池。
+- **今日流**：每日首批 10 条，附一句本地规则或 AI 理由；只推水位内与水位 +1，上滑最多加载到 40 条；「不感兴趣」按 4 类原因进冷却池。每天先抽一支阅读签，再读「今日首读」；全部读完有庆祝卡。
 - **文章详情**：离线桥接卡 / 前置概念卡、AI 摘要与三句话速览、富文本正文、高亮自评、笔记、收藏、TTS 朗读与应用内 WebView 阅读原文。
-- **7 天路线与复习**：「生成 / 继续 7 天路线」入口常驻今日流（无路线也可随时进入）；上手卡第②步直接滚动到第一条今日精选；文章真实读完、自检答对、概念卡完成才推进；答对的自检 / 概念卡进入间隔复习。
-- **本地书架与阅读**：书架与章节阅读独立成页，支持 TXT / MD / EPUB，按领域与水位筛选，读完章节写入同一套真实阅读证据。
+- **7 天路线与复习**：「生成 / 继续 7 天路线」入口常驻今日流（无路线也可随时进入）；上手卡第②步直接滚动到第一条今日精选；文章真实读完、自检答对、概念卡完成才推进；路线页的 7 天小径可点击定位到对应天；答对的自检 / 概念卡进入间隔复习，答错会留在复习页展示正确答案与解析，可一键加回当前路线再练一次。
+- **本地书架与阅读**：书架与章节阅读独立成页，支持 TXT / MD / EPUB，按领域与水位筛选，为每本书生成自动书封，读完章节写入同一套真实阅读证据。
+- **知识地图**：领域水位 0–5 级以水位地形图呈现，卡片带领域色徽章，自动识别的话题可随时点开调整。
 - **沉淀与成长回顾**：笔记 / 高亮 / 收藏三胶囊；每周回顾水位曲线、命中率、证据与读完统计；成长证据册可导出本地 Markdown 报告。
 - **搜索与订阅管理**：全文搜索含上下文片段与筛选；78 个可选源（首启 11 个）、源健康三态、失败重试与一键替换；支持自定义 RSSHub 兼容实例。
 - **数据主权**：全量 JSON 导出、导入预览与一键清空；导出不含 API Key；书架正文不随备份带走，导入后重新选择本地文件即可补回。
@@ -38,11 +40,11 @@
 
 | 今日流 · 路线进度卡 | 知识地图 · 书架锚点 |
 |---|---|
-| ![今日流](../docs/screenshots/v072/today_with_route.png) | ![知识地图](../docs/screenshots/v072/map_shelf_anchor.png) |
+| ![今日流](docs/screenshots/v072/today_with_route.png) | ![知识地图](docs/screenshots/v072/map_shelf_anchor.png) |
 | **本地书架** | **沉淀 · 笔记 / 高亮 / 收藏** |
-| ![书架](../docs/screenshots/v072/bookshelf.png) | ![沉淀](../docs/screenshots/v072/notes_sediment.png) |
+| ![书架](docs/screenshots/v072/bookshelf.png) | ![沉淀](docs/screenshots/v072/notes_sediment.png) |
 
-> 以上为 Android 16 模拟器运行正式签名包的界面记录（非真机验收；截图取自 v0.7.2，v0.7.4 延续同一界面，并修复 AI 陪读循环刷新造成的闪烁、保留路线入口常驻与滚动定位）。
+> 以上为 Android 16 模拟器运行正式签名包的界面记录（截图取自 v0.7.2；v0.8.0 起今日流新增每日阅读签与今日首读 Hero，知识地图新增水位地形图，路线页新增 7 天小径，书架新增自动书封与完成仪式弹层）。
 
 ## 分享你的成长
 
@@ -50,7 +52,7 @@ v0.7.2 将分享图重做为三类可传播作品卡：**观点卡**（周回顾
 
 | 观点卡样例 | 路线成果卡 | 洞察卡 |
 |---|---|---|
-| ![观点卡](../docs/screenshots/v072/opinion_card.png) | ![路线成果卡](../docs/screenshots/v072/route_result_card.png) | ![洞察卡](../docs/screenshots/v072/insight_card.png) |
+| ![观点卡](docs/screenshots/v072/opinion_card.png) | ![路线成果卡](docs/screenshots/v072/route_result_card.png) | ![洞察卡](docs/screenshots/v072/insight_card.png) |
 
 **可直接复制的转发文案：**
 
@@ -60,12 +62,12 @@ v0.7.2 将分享图重做为三类可传播作品卡：**观点卡**（周回顾
 
 ## 下载与校验
 
-- **最新版**：[GitHub Releases · v0.7.4](https://github.com/BlankFa1ry/relevant-to-me/releases/tag/v0.7.4)
-- **官方直链**：[relevant-to-me-0.7.4-android-release.apk](https://github.com/BlankFa1ry/relevant-to-me/releases/download/v0.7.4/relevant-to-me-0.7.4-android-release.apk)（141,216,409 字节）
-- **国内加速**（第三方免费代理，可能失效或限速，以官方直链为准）：[ghproxy.net 加速下载](https://ghproxy.net/https://github.com/BlankFa1ry/relevant-to-me/releases/download/v0.7.4/relevant-to-me-0.7.4-android-release.apk)
-- **APK SHA-256**：`9AFA85D18BB6ECCFFBF0C73789A7CE22A92A635D1666BF72929B9A857FDD5389`
+- **最新版**：[GitHub Releases · v0.8.0](https://github.com/BlankFa1ry/relevant-to-me/releases/tag/v0.8.0)
+- **官方直链**：[relevant-to-me-0.8.0-android-release.apk](https://github.com/BlankFa1ry/relevant-to-me/releases/download/v0.8.0/relevant-to-me-0.8.0-android-release.apk)（141,413,533 字节）
+- **国内加速**（第三方免费代理，可能失效或限速，以官方直链为准）：[ghproxy.net 加速下载](https://ghproxy.net/https://github.com/BlankFa1ry/relevant-to-me/releases/download/v0.8.0/relevant-to-me-0.8.0-android-release.apk)
+- **APK SHA-256**：`4D23852208CA85BE3BAEC9E2157177DAE7A823377D4D4D0D22C06AEF29446855`
 - **签名证书 SHA-256**：`cda57bbc3da42de34bb09d23fa10e24063de27dab1ceacc35d3ed1e3438908ed`
-- **升级**：与 v0.7.3 / v0.7.2 / v0.7.1 / v0.7.0 / v0.6.2 / v0.5.2 同一正式签名，可直接覆盖安装并保留数据；v0.7.4 修复 AI 陪读循环刷新造成的路线页 / 今日流 / 书架 闪烁卡顿，并延续首页常驻路线入口与上手卡第②步滚动定位；首次启动升级自 v0.7.2 及更早版本时仍会清洗旧版残留的脏 AI 理由与脏缓存。APK 仅作为 Release 附件发布，不提交进 Git。
+- **升级**：与 v0.7.4 / v0.7.3 / v0.7.2 / v0.7.1 / v0.7.0 / v0.6.2 / v0.5.2 同一正式签名，可直接覆盖安装并保留数据；v0.8.0 带来每日阅读签、今日首读 Hero、水位地形图、自动书封、7 天小径与完成仪式，并修复复习页闪屏、答错后看不到解析、路线已完成步骤误报未读、删除订阅后路线残留死步骤、导入备份后本机 Key 未清理等问题；首次启动升级自 v0.7.2 及更早版本时仍会清洗旧版残留的脏 AI 理由与脏缓存。APK 仅作为 Release 附件发布，不提交进 Git。
 
 ## 快速开始
 
@@ -109,7 +111,7 @@ lib/
   providers.dart
 android/      MainActivity.kt（原生相册保存 / EPUB 文件选择 / ONNX / TTS）
 assets/       models（本地语义模型）· offline_pack（32 条离线内容）· share（官网静态二维码）
-test/         260 例自动化测试（含 v0.7.4 陪读防循环与同值写入去重、v0.7.3 路线入口 smoke、v072 提示词防线、历史缓存清洗、分享卡脱敏）
+test/         267 例自动化测试（含 v0.8 趣味化与复习/路线回归 7 例、v0.7.4 陪读防循环、v0.7.3 路线入口 smoke、v072 提示词防线、缓存清洗与分享卡脱敏）
 docs/         架构说明、本地语义模型说明、内置内容来源与许可、公开版验收对照
 ```
 
@@ -119,7 +121,7 @@ docs/         架构说明、本地语义模型说明、内置内容来源与许
 - **今天为什么不足 10 条？** 严格 ZPD 守门优先于凑数：外部内容不足时由离线内容包与书架章节补位，仍不足就如实减少条数。
 - **要联网吗？** 抓取 RSS 与阅读原文需要网络；端侧语义模型、离线内容包、本地书架、水位与分享卡生成均可离线工作。
 - **分享卡会泄露我的订阅或笔记吗？** 不会。三类卡片只带聚合水位、观点句、选中摘句 / 本人备注与文章标题等最小字段，底部只有官网与静态二维码，不含渠道参数。
-- **如何参与贡献？** 先读 [CONTRIBUTING.md](../CONTRIBUTING.md)；发现安全问题按 [SECURITY.md](../SECURITY.md) 私下报告，不要在公开 Issue 中贴敏感信息。
+- **如何参与贡献？** 先读 [CONTRIBUTING.md](CONTRIBUTING.md)；发现安全问题按 [SECURITY.md](SECURITY.md) 私下报告，不要在公开 Issue 中贴敏感信息。
 
 ## 隐私与数据
 
@@ -130,25 +132,25 @@ docs/         架构说明、本地语义模型说明、内置内容来源与许
 - **API Key**：只存 Android Keystore，不写数据库、不进导出备份；未配置 Key 时 AI 请求为 0。
 - **分享卡**：本机离线生成与保存（Android MediaStore，不额外申请存储权限），二维码指向官网首页，不带任何渠道参数。
 
-完整口径见 [PRIVACY.md](../PRIVACY.md) 与 [SECURITY.md](../SECURITY.md)。
+完整口径见 [PRIVACY.md](PRIVACY.md) 与 [SECURITY.md](SECURITY.md)。
 
 ## 测试与文档索引
 
-本地已验证：`flutter analyze --no-pub` **0 error / 0 warning**（74 条 info）；`flutter test --no-pub` **260 例全部通过**；`flutter build apk --release --no-pub` 成功，`apksigner verify --print-certs` 证书指纹与 v0.5.2 以来一致。v0.7.4 在 `test/v074_flicker_test.dart` 新增 2 例回归，覆盖「同值 kv 写入不触发 app_state 变更流」与「有路线且配置 AI 时今日流陪读只请求一次、不循环刷新」；v0.7.3 的 1 例路线入口 smoke 与 v0.7.2 的 14 例提示词防线、缓存清洗、相册保存通道与分享卡脱敏测试继续保留。
+本地已验证：`flutter analyze --no-pub` **0 error / 0 warning**（76 条 info）；`flutter test --no-pub` **267 例全部通过**；`flutter build apk --release --no-pub` 成功，`apksigner verify --print-certs` 证书指纹与 v0.5.2 以来一致。v0.8.0 在 `test/v08_delight_test.dart` 新增 7 例回归，覆盖每日签确定性与换签、今日首读 Hero、地图水位地形图、复习答错解析常驻与不转圈、路线已完成回执与删除订阅清理路线步骤；v0.7.4 的陪读防循环、v0.7.3 的路线入口 smoke 与 v0.7.2 的提示词防线、缓存清洗、相册保存通道和分享卡脱敏测试继续保留。
 
 真机待实测：真机安装 / 覆盖升级、真实相册落盘与权限引导、系统分享面板、AI 真实端点、WebView 原文加载、书架系统文件选择、TTS 等交互项统一标「待实测」，本仓库不将模拟器或本地测试写成真机已验证。
 
 - [CHANGELOG.md](CHANGELOG.md) — 历代版本明细与每个版本的验证记录
-- [docs/架构说明.md](../docs/架构说明.md) — 模块划分、数据表与关键流程
-- [docs/本地语义模型说明.md](../docs/本地语义模型说明.md) — BGE-small-zh-v1.5 来源、原理与边界
-- [docs/内置内容来源与许可.md](../docs/内置内容来源与许可.md) — 32 条内置离线内容逐条来源 / 许可
-- [docs/验收对照.md](../docs/验收对照.md) — 公开版验收对照（自动化覆盖与行为验证）
-- [CONTRIBUTING.md](../CONTRIBUTING.md) · [SECURITY.md](../SECURITY.md) · [PRIVACY.md](../PRIVACY.md)
+- [docs/架构说明.md](docs/架构说明.md) — 模块划分、数据表与关键流程
+- [docs/本地语义模型说明.md](docs/本地语义模型说明.md) — BGE-small-zh-v1.5 来源、原理与边界
+- [docs/内置内容来源与许可.md](docs/内置内容来源与许可.md) — 32 条内置离线内容逐条来源 / 许可
+- [docs/验收对照.md](docs/验收对照.md) — 公开版验收对照（自动化覆盖与行为验证）
+- [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [PRIVACY.md](PRIVACY.md)
 
 ## 参与与支持
 
-欢迎提交 Issue 与 Pull Request；提交前请先看 [CONTRIBUTING.md](../CONTRIBUTING.md)，安全问题请按 [SECURITY.md](../SECURITY.md) 私下报告。项目坚持免费、开源、离线优先与零遥测；如果它对你有帮助，欢迎把上面那张观点卡或转发文案分享给同样在信息过载里找方向的人。
+欢迎提交 Issue 与 Pull Request；提交前请先看 [CONTRIBUTING.md](CONTRIBUTING.md)，安全问题请按 [SECURITY.md](SECURITY.md) 私下报告。项目坚持免费、开源、离线优先与零遥测；如果它对你有帮助，欢迎把上面那张观点卡或转发文案分享给同样在信息过载里找方向的人。
 
 ## 许可证
 
-[GNU General Public License v3.0](../LICENSE) © 2026 与我有关 contributors
+[GNU General Public License v3.0](LICENSE) © 2026 与我有关 contributors

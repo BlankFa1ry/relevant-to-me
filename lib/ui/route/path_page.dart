@@ -13,7 +13,9 @@ import '../../services/path_service.dart';
 import '../article/article_detail_page.dart';
 import '../share/share_cards.dart';
 import '../widgets/common.dart';
+import '../widgets/delight.dart';
 import 'book_reader_page.dart';
+import 'growth_page.dart';
 import 'review_page.dart';
 
 /// v0.7.0 U1/U4/U5/U6/U7：7 天主题路线真完成闭环 + 陪读 + 复习入口 + 路线自由度。
@@ -36,6 +38,7 @@ class _PathPageState extends ConsumerState<PathPage> {
   final Map<int, TextEditingController> _freeAnswerControllers = {};
   final Map<int, Timer> _conceptTimers = {};
   final Map<int, Future<({Book? book, BookChapter? chapter})>> _chapterInfo = {};
+  final Map<int, GlobalKey> _dayKeys = {};
 
   @override
   void dispose() {
@@ -112,36 +115,75 @@ class _PathPageState extends ConsumerState<PathPage> {
   Future<void> _afterCompleted(PathStep step, PathCompletion? r) async {
     if (r == null) return;
     final svc = ref.read(appServicesProvider);
-    final view = await svc.paths.activePathView();
+    // v0.8.0：按 pathId 读取（此时最后一步可能已把路线标为 completed，activePathView 会返回 null）
+    final view = await svc.paths.pathViewById(step.pathId);
     _invalidateAll();
     if (!mounted) return;
-    String msg;
-    if (r.waterChange != null && r.waterChange!.leveledUp) {
-      msg = '已完成：水位升到 Lv.${r.waterChange!.newLevel}（${r.waterChange!.domainName}）';
-    } else if (r.progress.answerText != null && r.progress.answerCorrect == true) {
-      msg = '答对了，已完成这一步并写入真实「懂」证据';
+    final pathDone = view?.completed ?? false;
+    final daySteps = view?.steps.where((s) => s.dayIndex == step.dayIndex).toList() ?? const <PathStep>[];
+    final dayDone = daySteps.isNotEmpty && daySteps.every((s) => s.done);
+    final leveled = r.waterChange?.leveledUp == true;
+    String seal;
+    String title;
+    String message;
+    Color accent;
+    String? secondary;
+    if (pathDone) {
+      seal = '通关';
+      title = '这条 7 天路线，走完了';
+      accent = AppColors.accent;
+      message = '${view!.doneCount} / ${view.totalCount} 步全部完成。路线成果卡已经放进成长证据册，随时可以回来看看这 7 天留下的东西。';
+      secondary = '去看成果卡';
+    } else if (leveled) {
+      seal = 'Lv.${r.waterChange!.newLevel}';
+      title = '水位涨了一格';
+      accent = AppColors.accent;
+      message = '${r.waterChange!.domainName} 升到了 Lv.${r.waterChange!.newLevel}。这是你一篇一篇读出来的。';
+      secondary = null;
     } else if (r.progress.answerCorrect == false) {
-      msg = '已记录「还不懂」并写负向证据，明天会回来复习';
+      seal = '再练';
+      title = '没关系，明天再见';
+      accent = AppColors.reviewBlue;
+      message = '已经记下「还不懂」，并放进明天的复习队列。不懂不是失败，是下一步的入口。';
+      secondary = null;
+    } else if (r.progress.answerCorrect == true) {
+      seal = '懂 +1';
+      title = '答对了，漂亮';
+      accent = AppColors.brand;
+      message = '这一步完成，真实「懂」证据已记下。';
+      secondary = null;
     } else {
-      msg = '已完成这一步，真实证据已记录';
+      seal = '+1 步';
+      title = '这一步，点亮了';
+      accent = AppColors.brand;
+      message = '第 ${step.dayIndex} 天 · 已完成 ${view?.doneCount ?? '?'} / ${view?.totalCount ?? '?'} 步';
+      secondary = null;
     }
-    if (view != null) {
-      final daySteps = view.steps.where((s) => s.dayIndex == step.dayIndex).toList();
-      final dayDone = daySteps.isNotEmpty && daySteps.every((s) => s.done);
-      if (view.completed) {
-        msg = '$msg\n这条 7 天路线完成了。路线成果卡已生成，可在成长证据册查看、保存到相册或分享。${svc.paths.nextDayPreview(view)}';
-      } else if (dayDone) {
-        msg = '$msg\n今天完成了。${svc.paths.nextDayPreview(view)}';
+    if (!pathDone && view != null) {
+      if (dayDone) {
+        message = '$message\n今天的任务清空了。${svc.paths.nextDayPreview(view)}';
+      } else {
+        message = '$message\n按自己的节奏来，今天走一格就很好。';
       }
     }
-    showAppSnack(context, msg);
+    final goGrowth = await showCelebrationDialog(
+      context,
+      seal: seal,
+      title: title,
+      message: message,
+      accent: accent,
+      secondaryLabel: secondary,
+    );
+    if (goGrowth && mounted) {
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GrowthPage()));
+    }
   }
 
   Future<void> _openArticle(PathStep step) async {
     if (_busy || step.articleId == null) return;
     final svc = ref.read(appServicesProvider);
     if (await svc.articles.hasFinishedReading(step.articleId!)) {
-      await _syncArticle(step, alreadyDone: true);
+      await _syncArticle(step);
       return;
     }
     await Navigator.of(context).push(MaterialPageRoute(
@@ -150,19 +192,21 @@ class _PathPageState extends ConsumerState<PathPage> {
     if (!mounted) return;
     final done = await svc.articles.hasFinishedReading(step.articleId!);
     if (done) {
-      await _syncArticle(step, alreadyDone: false);
+      await _syncArticle(step);
     } else {
       showAppSnack(context, '读完这篇才算完成：请滑到底（≥97%）或有效停留 45 秒且读到一半', error: true);
       _invalidateAll();
     }
   }
 
-  Future<void> _syncArticle(PathStep step, {required bool alreadyDone}) async {
+  Future<void> _syncArticle(PathStep step) async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
       final svc = ref.read(appServicesProvider);
-      final r = await svc.paths.syncArticleCompletion(step.articleId!);
+      var r = await svc.paths.syncArticleCompletion(step.articleId!);
+      // v0.8.0：详情页里已经自动同步过时，sync 返回 null；再查一次步骤状态，若已完成则当作幂等成功，不再误报「没读完」。
+      r ??= await svc.paths.isStepDone(step.id) ? await svc.paths.completionOfStep(step.id) : null;
       if (r == null) {
         if (mounted) showAppSnack(context, '读完这篇才算完成（滚到底或有效停留 45 秒）', error: true);
         _invalidateAll();
@@ -205,7 +249,8 @@ class _PathPageState extends ConsumerState<PathPage> {
     setState(() => _busy = true);
     try {
       final svc = ref.read(appServicesProvider);
-      final r = await svc.paths.syncChapterCompletion(step.chapterRef!);
+      var r = await svc.paths.syncChapterCompletion(step.chapterRef!);
+      r ??= await svc.paths.isStepDone(step.id) ? await svc.paths.completionOfStep(step.id) : null;
       if (r == null) {
         if (mounted) showAppSnack(context, '读完这一章才算完成', error: true);
         _invalidateAll();
@@ -365,7 +410,7 @@ class _PathPageState extends ConsumerState<PathPage> {
                       const Text('7 天主题路线', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AppColors.ink)),
                       const SizedBox(height: 8),
                       const Text(
-                        '按你的目标与当前水位生成 7 天小路线：每天 2~3 篇够得着 / 复习文章；文章不够时优先用难度不越级的本地章节补位，再配离线概念卡与自检题。\n\n每一步都必须真完成：文章/章节要真实读完，自检要答对，概念卡要展开阅读或按真实感觉自评——点一下不会伪造证据。没有 AI Key 也能完整使用。',
+                        '按你的目标和当前水位，把接下来 7 天排成一条小路：每天读几篇、想一点、记一句。\n\n不赶进度，读完才作数；没有 AI Key 也能完整走完。',
                         style: TextStyle(fontSize: 13, color: AppColors.inkSoft, height: 1.65),
                       ),
                       const SizedBox(height: 14),
@@ -413,9 +458,11 @@ class _PathPageState extends ConsumerState<PathPage> {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text('已完成 ${view.doneCount} / ${view.totalCount} 步 · 只含复习与水位 +1 的内容，绝不放「太远」',
+                    Text('已完成 ${view.doneCount} / ${view.totalCount} 步 · 每天走一小格，不赶路',
                         style: const TextStyle(fontSize: 12.5, color: AppColors.inkSoft, height: 1.5)),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
+                    _dayTrail(view),
+                    const SizedBox(height: 12),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(4),
                       child: LinearProgressIndicator(value: pct, minHeight: 7, backgroundColor: AppColors.line, color: AppColors.brand),
@@ -462,10 +509,16 @@ class _PathPageState extends ConsumerState<PathPage> {
               const SizedBox(height: 12),
               for (var day = 1; day <= view.totalDays; day++) ...[
                 Row(
+                  key: _dayKeys.putIfAbsent(day, GlobalKey.new),
                   children: [
                     Text('第 $day 天', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.ink)),
                     const SizedBox(width: 8),
                     if (day == view.currentDay && !view.completed) const Pill(text: '当前', fg: AppColors.brand, bg: AppColors.brandSoft, fontSize: 11),
+                    if (view.stepsOfDay(day).isNotEmpty && view.stepsOfDay(day).every((s) => s.done))
+                      const Padding(
+                        padding: EdgeInsets.only(left: 6),
+                        child: Icon(Icons.check_circle_rounded, size: 16, color: AppColors.brand),
+                      ),
                   ],
                 ),
                 const SizedBox(height: 6),
@@ -497,6 +550,78 @@ class _PathPageState extends ConsumerState<PathPage> {
             ],
           );
         },
+      ),
+    );
+  }
+
+  Future<void> _scrollToDay(int day) async {
+    final ctx = _dayKeys[day]?.currentContext;
+    if (ctx != null) {
+      await Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic, alignment: 0.08);
+    }
+  }
+
+  /// v0.8.0：7 天路线小径——把 7 天做成可点的脚印节点，不再只是一条进度条。
+  Widget _dayTrail(PathView view) {
+    final total = view.totalDays;
+    return Row(
+      key: const ValueKey('path-day-trail'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var day = 1; day <= total; day++) ...[
+          if (day > 1)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 11),
+                child: Container(
+                  height: 2.2,
+                  decoration: BoxDecoration(
+                    color: day <= view.currentDay ? AppColors.brand : AppColors.line,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+            ),
+          _dayNode(view, day),
+        ],
+      ],
+    );
+  }
+
+  Widget _dayNode(PathView view, int day) {
+    final steps = view.stepsOfDay(day);
+    final allDone = steps.isNotEmpty && steps.every((s) => s.done);
+    final isCurrent = day == view.currentDay && !view.completed;
+    final active = allDone || day < view.currentDay || view.completed;
+    final fill = allDone || view.completed ? AppColors.brand : (isCurrent ? AppColors.accent : AppColors.card);
+    final border = active ? fill : AppColors.line;
+    final fg = active && (allDone || view.completed || isCurrent) ? Colors.white : AppColors.inkFaint;
+    return GestureDetector(
+      key: ValueKey('path-day-node-$day'),
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _scrollToDay(day),
+      child: Column(
+        children: [
+          Container(
+            width: 24,
+            height: 24,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: fill,
+              shape: BoxShape.circle,
+              border: Border.all(color: border, width: isCurrent ? 2 : 1.2),
+              boxShadow: isCurrent ? [BoxShadow(color: AppColors.accent.withValues(alpha: 0.28), blurRadius: 8, spreadRadius: 1)] : null,
+            ),
+            child: allDone || view.completed
+                ? const Icon(Icons.check_rounded, size: 14, color: Colors.white)
+                : Text('$day', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: fg, height: 1)),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            allDone ? '完成' : (isCurrent ? '今天' : 'D$day'),
+            style: TextStyle(fontSize: 9.5, fontWeight: isCurrent ? FontWeight.w800 : FontWeight.w500, color: isCurrent ? AppColors.accent : AppColors.inkFaint),
+          ),
+        ],
       ),
     );
   }

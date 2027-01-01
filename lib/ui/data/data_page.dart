@@ -145,6 +145,10 @@ class _DataPageState extends ConsumerState<DataPage> {
     setState(() => _importing = true);
     try {
       await svc.export.importJson(raw);
+      // v0.8.0：与弹窗口径一致——导入备份后强制重新填写 API Key，避免本机旧 Key 被发往备份里的 base_url。
+      try {
+        await svc.ai.keyStore.delete(AiTaskService.storageKeyName);
+      } catch (_) {}
       _invalidateAll();
       if (mounted) {
         final hasBooks = preview.counts['books'] != null && (preview.counts['books'] ?? 0) > 0;

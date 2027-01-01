@@ -127,7 +127,7 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 30),
             children: [
               NoticeBar.brand(
-                '只导入你主动选择的本地 TXT / Markdown / EPUB；书只保存在这台设备上，不上传、不联网抓书。读完一章按与文章相同的真实阅读口径记录。备份只带书籍元数据与进度，不带书正文。',
+                '只导入你主动选择的本地 TXT / Markdown / EPUB；书只存在本机，备份只带元数据与进度。',
                 icon: Icons.lock_outline_rounded,
               ),
               if (widget.initialDomain != null) ...[
@@ -240,37 +240,50 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.auto_stories_rounded, size: 22, color: AppColors.brand),
-              const SizedBox(width: 8),
+              _BookCover(book: b),
+              const SizedBox(width: 12),
               Expanded(
-                child: GestureDetector(
-                  onTap: () => _openBook(b),
-                  child: Text(b.title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AppColors.ink)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => _openBook(b),
+                            child: Text(b.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AppColors.ink, height: 1.35)),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Pill(text: b.format.toUpperCase(), fg: AppColors.brand, bg: AppColors.brandSoft, fontSize: 11),
+                      ],
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      '${b.author.isEmpty ? '本机导入' : b.author} · ${b.totalChars} 字 · 阅读 ${(b.progressFraction * 100).round()}%',
+                      style: const TextStyle(fontSize: 12, color: AppColors.inkSoft, height: 1.5),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      recent == null
+                          ? '最近阅读：尚未开始'
+                          : '最近阅读：第 ${recent.idx} 章 ${recent.title} · ${recent.readDone ? '已读完' : '${(recent.progressFraction * 100).round()}%'}',
+                      key: ValueKey('bookshelf-recent-${b.id}'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, color: AppColors.inkFaint, height: 1.5),
+                    ),
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(value: b.progressFraction.clamp(0.0, 1.0), minHeight: 6, backgroundColor: AppColors.line, color: AppColors.brand),
+                    ),
+                  ],
                 ),
               ),
-              Pill(text: b.format.toUpperCase(), fg: AppColors.brand, bg: AppColors.brandSoft, fontSize: 11),
             ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            '${b.author.isEmpty ? '本机导入' : b.author} · ${b.totalChars} 字 · 阅读 ${(b.progressFraction * 100).round()}%',
-            style: const TextStyle(fontSize: 12, color: AppColors.inkSoft, height: 1.5),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            recent == null
-                ? '最近阅读：尚未开始'
-                : '最近阅读：第 ${recent.idx} 章 ${recent.title} · ${recent.readDone ? '已读完' : '${(recent.progressFraction * 100).round()}%'}',
-            key: ValueKey('bookshelf-recent-${b.id}'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, color: AppColors.inkFaint, height: 1.5),
-          ),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(value: b.progressFraction.clamp(0.0, 1.0), minHeight: 6, backgroundColor: AppColors.line, color: AppColors.brand),
           ),
           if (b.needsFile) ...[
             const SizedBox(height: 8),
@@ -328,6 +341,71 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
                 child: Text('还有 ${matched.length - 8} 章，点开书后可在章节跳转里查看', style: const TextStyle(fontSize: 11.5, color: AppColors.inkFaint)),
               ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// v0.8.0：每本书自动生成一张「书封」——按书名换一套纸感配色，书架不再只是同样的白卡片。
+class _BookCover extends StatelessWidget {
+  final Book book;
+  const _BookCover({required this.book});
+
+  static const _palettes = <List<Color>>[
+    [Color(0xFF2E6B5E), Color(0xFF5A9686)],
+    [Color(0xFFB26A2C), Color(0xFFD99B5C)],
+    [Color(0xFF3F5D7A), Color(0xFF6B8AA6)],
+    [Color(0xFF7A4B53), Color(0xFFA56C74)],
+    [Color(0xFF6B5B3E), Color(0xFF9B8760)],
+    [Color(0xFF456B55), Color(0xFF739B80)],
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final title = book.title.trim().isEmpty ? '书' : book.title.trim();
+    final seed = title.codeUnits.fold<int>(0, (a, b) => a + b) + book.format.length;
+    final colors = _palettes[seed % _palettes.length];
+    final pct = book.progressFraction.clamp(0.0, 1.0);
+    final tag = book.needsFile ? '待补' : (pct >= 0.999 ? '读完' : (pct > 0.01 ? '在读' : book.format.toUpperCase()));
+    final initial = title.substring(0, title.length > 1 ? 2 : 1);
+    return Container(
+      width: 58,
+      height: 84,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(colors: colors, begin: Alignment.topLeft, end: Alignment.bottomRight),
+        borderRadius: const BorderRadius.only(topLeft: Radius.circular(4), bottomLeft: Radius.circular(4), topRight: Radius.circular(10), bottomRight: Radius.circular(10)),
+        boxShadow: [BoxShadow(color: colors[0].withValues(alpha: 0.28), blurRadius: 8, offset: const Offset(0, 4))],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            child: Container(width: 6, color: Colors.black.withValues(alpha: 0.15)),
+          ),
+          Positioned(right: -14, bottom: -16, child: Container(width: 52, height: 52, decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.1), shape: BoxShape.circle))),
+          Positioned(
+            left: 12,
+            top: 9,
+            right: 5,
+            child: Text(initial, maxLines: 2, overflow: TextOverflow.clip, style: const TextStyle(fontSize: 17, color: Colors.white, fontWeight: FontWeight.w800, height: 1.15, letterSpacing: 0.5)),
+          ),
+          Positioned(
+            left: 11,
+            right: 6,
+            bottom: 8,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(height: 2, width: 16, color: Colors.white.withValues(alpha: 0.4)),
+                const SizedBox(height: 4),
+                Text(tag, style: const TextStyle(fontSize: 8.5, color: Colors.white70, fontWeight: FontWeight.w700, letterSpacing: 0.5)),
+              ],
+            ),
+          ),
         ],
       ),
     );
