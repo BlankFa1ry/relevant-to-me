@@ -44,6 +44,15 @@ class _TodayPageState extends ConsumerState<TodayPage> {
   bool _moreExhausted = false;
   int _pickCount = 0;
   bool _showBookHint = false;
+  final ScrollController _listController = ScrollController();
+  final GlobalKey _firstPickKey = GlobalKey();
+  bool _guideDismissedLocally = false;
+
+  @override
+  void dispose() {
+    _listController.dispose();
+    super.dispose();
+  }
 
   /// 接近底部时自动加载下一批（每次 10 条，一天最多 40 条）
   Future<void> _loadMore() async {
@@ -348,6 +357,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     final firstBatch = picks.take(3).toList();
     final rest = picks.length > 3 ? picks.skip(3).toList() : const <PickView>[];
     return ListView(
+      controller: _listController,
       physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(16, 6, 16, MediaQuery.paddingOf(context).bottom + 28),
       children: [
@@ -394,14 +404,17 @@ class _TodayPageState extends ConsumerState<TodayPage> {
             ],
           ),
         ),
-        for (final pv in firstBatch) ...[
-              _PickCard(
-                pv: pv,
-                progress: progressMap[pv.article.id] ?? 0,
-                onTap: () => _openPick(pv),
-                onWhy: () => _whyMe(pv),
-                onDefer: () => _skipSheet(pv, deferOnly: true),
-                onSkip: () => _skipSheet(pv),
+        for (var i = 0; i < firstBatch.length; i++) ...[
+              KeyedSubtree(
+                key: i == 0 ? _firstPickKey : null,
+                child: _PickCard(
+                  pv: firstBatch[i],
+                  progress: progressMap[firstBatch[i].article.id] ?? 0,
+                  onTap: () => _openPick(firstBatch[i]),
+                  onWhy: () => _whyMe(firstBatch[i]),
+                  onDefer: () => _skipSheet(firstBatch[i], deferOnly: true),
+                  onSkip: () => _skipSheet(firstBatch[i]),
+                ),
               ),
               const SizedBox(height: 12),
             ],
@@ -433,9 +446,29 @@ class _TodayPageState extends ConsumerState<TodayPage> {
       }
 
   Future<void> _dismissHomeGuide() async {
+    if (!_guideDismissedLocally && mounted) {
+      setState(() => _guideDismissedLocally = true);
+    }
     final svc = ref.read(appServicesProvider);
     await svc.kv.set(StateKeys.onboardingHomeGuideDone, '1');
-    ref.invalidate(appStateProvider);
+    if (mounted) ref.invalidate(appStateProvider);
+  }
+
+  /// 上手卡第②步：收起卡片后滚动到第一条今日精选；没有精选时给出轻提示。
+  Future<void> _scrollToFirstPick() async {
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    final ctx = _firstPickKey.currentContext;
+    if (ctx != null) {
+      await Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+        alignment: 0.08,
+      );
+    } else {
+      showAppSnack(context, '今天的精选还没准备好，下拉刷新或稍后再试');
+    }
   }
 
   Future<void> _openPathPage() async {
@@ -459,14 +492,44 @@ class _TodayPageState extends ConsumerState<TodayPage> {
   }
 
   /// v0.7.0 U7：今日流首屏只放路线进度卡 + 顶部入口 + 今日精选前 3 条
+  /// 常驻路线入口：无路线时显示「生成我的 7 天路线」，有路线时显示进度与「继续路线」。
   Widget _pathProgressCard() {
-    final view = ref.watch(pathProvider).value;
-    if (view == null) return const SizedBox.shrink();
+    final pathAsync = ref.watch(pathProvider);
+    if (!pathAsync.hasValue && pathAsync.isLoading) return const SizedBox.shrink();
+    final view = pathAsync.value;
+    if (view == null) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: SoftCard(
+          key: const ValueKey('today-path-entry'),
+          onTap: _openPathPage,
+          padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
+          child: Row(
+            children: [
+              const Icon(Icons.route_rounded, size: 22, color: AppColors.brand),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('生成我的 7 天路线', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
+                    SizedBox(height: 3),
+                    Text('按你的水位，把目标拆成 7 天，每天读一点', style: TextStyle(fontSize: 11.5, color: AppColors.inkFaint)),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.inkFaint),
+            ],
+          ),
+        ),
+      );
+    }
     final pct = view.totalCount == 0 ? 0.0 : view.doneCount / view.totalCount;
     final advice = ref.watch(pathCompanionProvider).value;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: SoftCard(
+        key: const ValueKey('today-path-progress'),
         onTap: _openPathPage,
         padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
         child: Row(
@@ -484,7 +547,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
                     child: LinearProgressIndicator(value: pct, minHeight: 5, backgroundColor: AppColors.line, color: AppColors.brand),
                   ),
                   const SizedBox(height: 3),
-                  Text('已完成 ${view.doneCount} / ${view.totalCount} 步 · 点此继续', style: const TextStyle(fontSize: 11.5, color: AppColors.inkFaint)),
+                  Text('已完成 ${view.doneCount} / ${view.totalCount} 步 · 继续路线', style: const TextStyle(fontSize: 11.5, color: AppColors.inkFaint)),
                   if (advice != null) ...[
                     const SizedBox(height: 5),
                     Text('${advice.label}：${advice.text}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: AppColors.inkSoft, height: 1.45)),
@@ -523,7 +586,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
   /// v0.6.2 H3：首页首次打开的 3 步上手卡片（关闭或点任一行动后持久化不再出现）
   Widget _homeGuideCard() {
     final state = ref.watch(appStateProvider).value ?? const <String, String>{};
-    if (state[StateKeys.onboardingHomeGuideDone] == '1') return const SizedBox.shrink();
+    if (_guideDismissedLocally || state[StateKeys.onboardingHomeGuideDone] == '1') return const SizedBox.shrink();
     // U7：已有路线进度卡时不再让 3 步上手卡片长期占首屏
     if (ref.watch(pathProvider).value != null) return const SizedBox.shrink();
     Widget row(String text, String cta, VoidCallback onTap) {
@@ -581,7 +644,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
             }),
             row('② 今天先读这 3 条', '去看今日精选', () async {
               await _dismissHomeGuide();
-              if (mounted) showAppSnack(context, '今天的精选就在下面，先读 3 条吧');
+              if (mounted) await _scrollToFirstPick();
             }),
             row('③ 建一条 7 天路线', '去建路线', () async {
               await _dismissHomeGuide();
@@ -779,6 +842,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     final subs = ref.watch(subscriptionsProvider).value ?? const <Subscription>[];
     if (subs.isEmpty) {
       return ListView(
+        controller: _listController,
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(16, 6, 16, MediaQuery.paddingOf(context).bottom + 28),
         children: [
@@ -801,11 +865,13 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     final resurfaceAsync = ref.watch(resurfaceProvider);
     final notes = resurfaceAsync.value ?? const <NoteResurface>[];
     return ListView(
+      controller: _listController,
       physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(16, 6, 16, MediaQuery.paddingOf(context).bottom + 28),
       children: [
         if (_refreshing) _refreshStrip(),
         _topShortcuts(),
+        _pathProgressCard(),
         ..._statusBanners(status),
         NoticeBar.gray('今天的够得着读完了，明天再来或去冷却池看看', actionLabel: '刷新', onAction: _refresh),
         const SizedBox(height: 18),
