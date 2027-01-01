@@ -2,7 +2,7 @@
 
 把「你订阅了什么」升级为「你现在应该读什么」——以读者知识水位为中心、按维果茨基最近发展区（ZPD）重组信息流的开源 AI 阅读器。
 
-[![Version](https://img.shields.io/badge/Version-0.7.3-B26A2C.svg)](#下载与校验)
+[![Version](https://img.shields.io/badge/Version-0.7.4-B26A2C.svg)](#下载与校验)
 [![Flutter](https://img.shields.io/badge/Flutter-3.50-02569B.svg)](https://flutter.dev)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-2E6B5E.svg)](LICENSE)
 
@@ -42,7 +42,7 @@
 | **本地书架** | **沉淀 · 笔记 / 高亮 / 收藏** |
 | ![书架](docs/screenshots/v072/bookshelf.png) | ![沉淀](docs/screenshots/v072/notes_sediment.png) |
 
-> 以上为 Android 16 模拟器运行正式签名包的界面记录（非真机验收；截图取自 v0.7.2，v0.7.3 延续同一界面并让路线入口常驻、无路线时显示「生成我的 7 天路线」）。
+> 以上为 Android 16 模拟器运行正式签名包的界面记录（非真机验收；截图取自 v0.7.2，v0.7.4 延续同一界面，并修复 AI 陪读循环刷新造成的闪烁、保留路线入口常驻与滚动定位）。
 
 ## 分享你的成长
 
@@ -60,12 +60,12 @@ v0.7.2 将分享图重做为三类可传播作品卡：**观点卡**（周回顾
 
 ## 下载与校验
 
-- **最新版**：[GitHub Releases · v0.7.3](https://github.com/BlankFa1ry/relevant-to-me/releases/tag/v0.7.3)
-- **官方直链**：[relevant-to-me-0.7.3-android-release.apk](https://github.com/BlankFa1ry/relevant-to-me/releases/download/v0.7.3/relevant-to-me-0.7.3-android-release.apk)（141,216,413 字节）
-- **国内加速**（第三方免费代理，可能失效或限速，以官方直链为准）：[ghproxy.net 加速下载](https://ghproxy.net/https://github.com/BlankFa1ry/relevant-to-me/releases/download/v0.7.3/relevant-to-me-0.7.3-android-release.apk)
-- **APK SHA-256**：`970AF115FD97506DFDB938F35367925528015B7C35C558892F79BDA94DA1A109`
+- **最新版**：[GitHub Releases · v0.7.4](https://github.com/BlankFa1ry/relevant-to-me/releases/tag/v0.7.4)
+- **官方直链**：[relevant-to-me-0.7.4-android-release.apk](https://github.com/BlankFa1ry/relevant-to-me/releases/download/v0.7.4/relevant-to-me-0.7.4-android-release.apk)（141,216,409 字节）
+- **国内加速**（第三方免费代理，可能失效或限速，以官方直链为准）：[ghproxy.net 加速下载](https://ghproxy.net/https://github.com/BlankFa1ry/relevant-to-me/releases/download/v0.7.4/relevant-to-me-0.7.4-android-release.apk)
+- **APK SHA-256**：`9AFA85D18BB6ECCFFBF0C73789A7CE22A92A635D1666BF72929B9A857FDD5389`
 - **签名证书 SHA-256**：`cda57bbc3da42de34bb09d23fa10e24063de27dab1ceacc35d3ed1e3438908ed`
-- **升级**：与 v0.7.2 / v0.7.1 / v0.7.0 / v0.6.2 / v0.5.2 同一正式签名，可直接覆盖安装并保留数据；v0.7.3 修复首页路线入口常驻与上手卡第②步滚动定位，首次启动升级自 v0.7.2 及更早版本时仍会清洗旧版残留的脏 AI 理由与脏缓存。APK 仅作为 Release 附件发布，不提交进 Git。
+- **升级**：与 v0.7.3 / v0.7.2 / v0.7.1 / v0.7.0 / v0.6.2 / v0.5.2 同一正式签名，可直接覆盖安装并保留数据；v0.7.4 修复 AI 陪读循环刷新造成的路线页 / 今日流 / 书架 闪烁卡顿，并延续首页常驻路线入口与上手卡第②步滚动定位；首次启动升级自 v0.7.2 及更早版本时仍会清洗旧版残留的脏 AI 理由与脏缓存。APK 仅作为 Release 附件发布，不提交进 Git。
 
 ## 快速开始
 
@@ -109,7 +109,7 @@ lib/
   providers.dart
 android/      MainActivity.kt（原生相册保存 / EPUB 文件选择 / ONNX / TTS）
 assets/       models（本地语义模型）· offline_pack（32 条离线内容）· share（官网静态二维码）
-test/         258 例自动化测试（含 v0.7.3 路线入口 smoke、v072 提示词防线、历史缓存清洗、分享卡脱敏）
+test/         260 例自动化测试（含 v0.7.4 陪读防循环与同值写入去重、v0.7.3 路线入口 smoke、v072 提示词防线、历史缓存清洗、分享卡脱敏）
 docs/         架构说明、本地语义模型说明、内置内容来源与许可、公开版验收对照
 ```
 
@@ -134,7 +134,7 @@ docs/         架构说明、本地语义模型说明、内置内容来源与许
 
 ## 测试与文档索引
 
-本地已验证：`flutter analyze --no-pub` **0 error / 0 warning**（73 条 info）；`flutter test --no-pub` **258 例全部通过**；`flutter build apk --release --no-pub` 成功，`apksigner verify --print-certs` 证书指纹与 v0.5.2 以来一致。v0.7.3 在 `test/route_entry_smoke_test.dart` 新增 1 例 smoke，覆盖「关闭上手卡且无路线时仍能进入路线页」；v0.7.2 的 14 例提示词防线、缓存清洗、相册保存通道与分享卡脱敏测试继续保留。
+本地已验证：`flutter analyze --no-pub` **0 error / 0 warning**（74 条 info）；`flutter test --no-pub` **260 例全部通过**；`flutter build apk --release --no-pub` 成功，`apksigner verify --print-certs` 证书指纹与 v0.5.2 以来一致。v0.7.4 在 `test/v074_flicker_test.dart` 新增 2 例回归，覆盖「同值 kv 写入不触发 app_state 变更流」与「有路线且配置 AI 时今日流陪读只请求一次、不循环刷新」；v0.7.3 的 1 例路线入口 smoke 与 v0.7.2 的 14 例提示词防线、缓存清洗、相册保存通道与分享卡脱敏测试继续保留。
 
 真机待实测：真机安装 / 覆盖升级、真实相册落盘与权限引导、系统分享面板、AI 真实端点、WebView 原文加载、书架系统文件选择、TTS 等交互项统一标「待实测」，本仓库不将模拟器或本地测试写成真机已验证。
 

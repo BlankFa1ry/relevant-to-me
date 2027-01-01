@@ -2,6 +2,24 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.7.4] - 2027-01-01
+
+主题：**V0.7.4 修复 AI 陪读循环刷新导致路线页 / 今日流 / 书架闪烁卡顿**。版本 `kAppVersion='0.7.4'`，`pubspec version: 0.7.4+15`；数据库 `schemaVersion=4`，共 **21 张表**（结构未变）；沿用同一正式证书 SHA-256 `cda57bbc3da42de34bb09d23fa10e24063de27dab1ceacc35d3ed1e3438908ed`（alias `relevant_to_me_052`），可覆盖 v0.7.3 / v0.7.2 / v0.7.1 / v0.7.0 / v0.6.2 / v0.5.2。未新增第三方 Dart 依赖、第三方域名、云端 / 社区 / 书城 / 广告 / 推送或遥测；离线优先，未配 AI Key 全部能力可用；隐私沿用方案 B；ZPD 守门与双向校准未放宽。**真机安装与交互项全部标「待实测」。**
+
+### 修复
+- **根因**：`pathCompanionProvider` 监听 `appStateProvider`（`kv.watchAll()`），其内部会调用 AI 陪读；`AiTaskService._executeOutcome` 每次调用成功都无条件把 `breakerConsecutive='0'`、`breakerLastCode=''` 写回 kv；`KeyValueStore.set` 未做同值判断，无意义写入也会触发 `appState` 变更流，于是形成「AI 调用 → 写 kv → appState 发射 → 陪读重算 → 再调 AI」的无限循环；同时 `pathProvider`、`PathPage`、`dueReviewsProvider`、`booksProvider` 都挂载了 `appStateProvider`，导致进入路线页后陪读持续刷新，退回今日流与书架也一起闪烁。
+- **`lib/services/key_value.dart`**：`set` 先读现有值，新值与当前值相同则直接返回，不再写库和触发变更流。
+- **`lib/services/ai_task_service.dart`**：`_executeOutcome` 成功分支只在熔断字段确实需要复位时写入（`breakerConsecutive` 非空且不为 `'0'` 才置 `'0'`，`breakerLastCode` 非空才清空），避免每次 AI 成功都写无意义 kv。
+- **`lib/providers.dart`**：`pathProvider` 去掉 `appStateProvider` 与 `articlesProvider` 监听，只保留 `learningRefreshProvider` 与 `waterLogsProvider`；`pathCompanionProvider` 去掉 `appStateProvider` 与 `waterLogsProvider` 监听，只跟随 `pathProvider.future` 重算。
+- **`lib/ui/route/path_page.dart`**：`build` 去掉 `ref.watch(appStateProvider)`，任意 kv 变更不再重建整页；路线增删改仍由显式 invalidate 触发刷新。
+- **新增回归测试**：`test/v074_flicker_test.dart` 2 例——同值写入 `KeyValueStore.set` 不触发 `app_state` 变更流；有路线且配置 AI 时今日流陪读只请求 1 次、不循环刷新。
+- **文档与口径同步**：`README` / `docs/README` / `exports/README` / `CHANGELOG` / `docs/CHANGELOG` / `exports/CHANGELOG` / `docs/验收对照.md` / `PRIVACY.md` / `SECURITY.md` / Issue 模板与 CI 注释统一 0.7.4、260 例测试与 74 条 info；README 下载与校验值切换到 v0.7.4。
+
+### 验证
+- `flutter analyze --no-pub`：**0 error / 0 warning**（74 条 info：原 73 条既有 info + 新增测试文件的 `material.dart` 弃用提示）。
+- `flutter test --no-pub`：**260 通过 / 0 失败**（v0.7.3 基线 258 + 新增 `test/v074_flicker_test.dart` 2 例）；定向测试 `flutter test --no-pub test/v074_flicker_test.dart` 为 `+2: All tests passed!`。
+- `flutter build apk --release --no-pub` 成功，产物 `exports/relevant-to-me-0.7.4-android-release.apk`（141,216,409 字节；APK SHA-256 `9AFA85D18BB6ECCFFBF0C73789A7CE22A92A635D1666BF72929B9A857FDD5389`）；`apksigner verify --print-certs` 复核证书 SHA-256 `cda57bbc3da42de34bb09d23fa10e24063de27dab1ceacc35d3ed1e3438908ed`，与 v0.7.3 / v0.7.2 一致，可直接覆盖安装。**真机安装 / 路线页陪读刷新观感 / 退回今日流与书架是否仍闪烁 / 真实 AI 端点等交互项全部「待实测」。**
+
 ## [0.7.3] - 2027-01-01
 
 主题：**V0.7.3 首页路线入口常驻与上手卡滚动定位**。版本 `kAppVersion='0.7.3'`，`pubspec version: 0.7.3+14`；数据库 `schemaVersion=4`，共 **21 张表**（结构未变）；沿用同一正式证书 SHA-256 `cda57bbc3da42de34bb09d23fa10e24063de27dab1ceacc35d3ed1e3438908ed`（alias `relevant_to_me_052`），可覆盖 v0.7.2 / v0.7.1 / v0.7.0 / v0.6.2 / v0.5.2。未新增第三方 Dart 依赖、第三方域名、云端 / 社区 / 书城 / 广告 / 推送或遥测；离线优先，未配 AI Key 全部能力可用；隐私沿用方案 B；ZPD 守门与双向校准未放宽。**真机安装与交互项全部标「待实测」。**
@@ -38,9 +56,9 @@
 - **验证**：`flutter analyze --no-pub` 0 error / 0 warning（68 条既有 info）；`flutter test --no-pub` **243 通过 / 0 失败**（v0.7.0 基线 230 + 新增 `test/v071_m_test.dart` 13 例，另按新口径更新 4 个旧测试文件，未删测、未改文档掩盖）；`flutter build apk --release --no-pub` 成功，产物 `exports/relevant-to-me-0.7.1-android-release.apk`（140853073 字节；APK SHA-256 `3674C37C0D2CABFEB29F23C64C3F46146F1F79C16EE535DB107931F90691630B`）；`apksigner verify --print-certs` 复核证书 SHA-256 `cda57bbc3da42de34bb09d23fa10e24063de27dab1ceacc35d3ed1e3438908ed`，与 0.7.0 / 0.6.2 / 0.5.2 一致，可直接覆盖安装。**真机安装 / 小屏弹层 / 书架系统选择与 EPUB 解析 / 地图→书架联动 / AI 真实端点 / 阅读计时等交互项全部「待实测」。**
 ## [0.7.0] - 2026-12-29
 
-> 补记（v0.7.1 M6）：v0.7.0 为本轮之前发布的终局收口版本，当时全量 230 例通过；v0.7.1 在此基础上整改交互动线后全量 243 例通过。
-
 主题：**功能终局收口（U1→U8 一次性完成）**。版本 `kAppVersion='0.7.0'`，`pubspec version: 0.7.0+11`；数据库 `schemaVersion=4`，共 **21 张表**（新增 `books` / `book_chapters` / `growth_artifacts` / `review_items`，`path_steps` 增 `options_json / answer / explanation / chapter_ref`，`path_progress` 增 `answer_text / answer_correct / feedback`）；沿用同一正式证书 SHA-256 `cda57bbc3da42de34bb09d23fa10e24063de27dab1ceacc35d3ed1e3438908ed`（alias `relevant_to_me_052`），可覆盖 v0.6.2 / v0.5.2。未新增第三方 Dart 依赖、第三方域名、云端 / 社区 / 书城 / 广告 / 推送；离线优先，未配 AI Key 全部能力可用；隐私沿用方案 B；ZPD 守门与 v0.5.2 双向校准未放宽。**真机安装与交互项全部标「待实测」。**
+
+> 补记（v0.7.1 M6）：v0.7.0 为本轮之前发布的终局收口版本，当时全量 230 例通过；v0.7.1 在此基础上整改交互动线后全量 243 例通过。
 
 ### 新增与改动
 - **U1 路线真完成**：`lib/domain/reading_evidence.dart` 抽出统一规则（滚到底 ≥97% / 有效停留 45 秒且读到一半 / 概念卡 15 秒）；`path_service.dart` 重写 `completeStep`（article / chapter 直接调用恒返回 null，必须经真实读完的 `syncArticleCompletion` / `syncChapterCompletion` 回写并复用已写证据；自检 3 选 1 答对才写 `highlightUnderstood` 并完成，答错写 `highlightNotRead`、保存解析、不完成、次日复习；概念卡停留 ≥15 秒或自评「我看懂了 / 还不懂」；同一步骤单飞防抖防连点重复写证据）；`path_page.dart` 自检选项 / 概念展开 / 去文章或章节真实读完；`article_detail_page.dart` 读完自动同步路线。

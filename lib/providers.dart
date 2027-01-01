@@ -181,11 +181,10 @@ final deferredProvider = FutureProvider.autoDispose<List<DeferredArticle>>((ref)
 });
 
 /// v0.6.2 H4：当前 7 天路线与进度（无路线时为 null）
+/// 不监听整个 app_state：阅读进度、引导标记等高频 kv 写入不应触发路线重算。
 final pathProvider = FutureProvider.autoDispose<PathView?>((ref) async {
-  ref.watch(appStateProvider);
   ref.watch(learningRefreshProvider);
   ref.watch(waterLogsProvider);
-  ref.watch(articlesProvider);
   return ref.watch(appServicesProvider).paths.activePathView();
 });
 
@@ -214,9 +213,8 @@ final dueReviewsProvider = FutureProvider.autoDispose<List<ReviewItem>>((ref) as
 });
 
 /// v0.7.0 U4：路线陪读建议（AI / 离线 / 熔断降级三态由 AiTaskService 统一返回）
+/// 只跟随路线数据变化重算；不直接监听 app_state，避免 AI 写回统计/熔断状态时形成刷新循环。
 final pathCompanionProvider = FutureProvider.autoDispose<CompanionAdvice>((ref) async {
-  ref.watch(appStateProvider);
-  ref.watch(waterLogsProvider);
   final svc = ref.watch(appServicesProvider);
   final view = await ref.watch(pathProvider.future);
   final offline = await svc.growth.offlineCompanion();

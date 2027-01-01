@@ -338,7 +338,6 @@ class _PathPageState extends ConsumerState<PathPage> {
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(pathProvider);
-    ref.watch(appStateProvider);
     ref.watch(learningRefreshProvider);
     final adviceAsync = ref.watch(pathCompanionProvider);
     final dueCount = ref.watch(dueReviewsProvider).value?.length ?? 0;

@@ -462,9 +462,15 @@ class AiTaskService {
           errorCode: const Value(null),
           doneAt: Value(DateTime.now()),
         ));
-        // 成功一次即清零「连续失败」计数
-        await kv.set(StateKeys.breakerConsecutive, '0');
-        await kv.set(StateKeys.breakerLastCode, '');
+        // 成功一次即清零「连续失败」计数（仅在确实需要变化时写入，避免无意义触发 app_state 监听器）
+        final prevConsecutive = await kv.get(StateKeys.breakerConsecutive);
+        if (prevConsecutive != null && prevConsecutive != '0') {
+          await kv.set(StateKeys.breakerConsecutive, '0');
+        }
+        final prevLastCode = await kv.get(StateKeys.breakerLastCode);
+        if (prevLastCode != null && prevLastCode.isNotEmpty) {
+          await kv.set(StateKeys.breakerLastCode, '');
+        }
         return _ExecOutcome(res.content, res.tokensIn, res.tokensOut);
       } on AiException catch (e) {
         if (retries < RuleConstants.aiMaxRetries) {

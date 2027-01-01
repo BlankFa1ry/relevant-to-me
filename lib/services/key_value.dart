@@ -12,6 +12,8 @@ class KeyValueStore {
   }
 
   Future<void> set(String key, String value) async {
+    final existing = await (db.select(db.appStates)..where((t) => t.key.equals(key))).getSingleOrNull();
+    if (existing != null && existing.value == value) return;
     await db.into(db.appStates).insertOnConflictUpdate(
           AppStateRow(key: key, value: value, updatedAt: DateTime.now()),
         );

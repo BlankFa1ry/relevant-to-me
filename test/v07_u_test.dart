@@ -740,8 +740,8 @@ void main() {
   });
 
   group('U8 全链路口径统一与回归', () {
-    test('版本 0.7.3 / schema 4 / 21 张表 / 统一读完阈值与防抖口径存在', () async {
-      expect(kAppVersion, '0.7.3');
+    test('版本 0.7.4 / schema 4 / 21 张表 / 统一读完阈值与防抖口径存在', () async {
+      expect(kAppVersion, '0.7.4');
       final db = AppDatabase.withExecutor(NativeDatabase.memory());
       addTearDown(db.close);
       expect(db.schemaVersion, 4);
