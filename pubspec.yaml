@@ -1,0 +1,66 @@
+name: relevant_to_me
+description: 「与我有关」— 以读者知识水位为中心的本地优先 AI 阅读器（BYOK · 无服务器 · 数据不出设备）。
+publish_to: 'none'
+version: 0.7.2+13
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # 状态管理
+  flutter_riverpod: ^3.4.3
+
+  # 本地数据库（离线优先，全量数据默认不出设备）
+  drift: ^2.36.0
+  drift_flutter: ^0.3.1
+
+  # 网络
+  dio: ^5.11.1
+
+  # 安全存储（API Key）
+  flutter_secure_storage: ^11.2.0
+
+  # 系统能力
+  url_launcher: ^6.3.3
+  share_plus: ^13.3.1
+  path_provider: ^2.1.7
+  path: ^1.9.1
+
+  # 工具
+  uuid: ^4.7.0
+  xml: ^6.6.1
+  html: ^0.15.7
+  intl: ^0.20.3
+  crypto: ^3.0.8
+  webview_flutter: ^4.14.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  drift_dev: ^2.36.0
+  build_runner: ^2.17.2
+
+flutter:
+  uses-material-design: true
+  assets:
+    # 端侧中文语义模型（bge-small-zh-v1.5 量化版 ~24MB）与 BERT WordPiece 词表
+    - assets/models/bge-small-zh-v1.5-quantized.onnx
+    - assets/models/vocab.txt
+    # v0.6 S4：内置离线内容包（公版古籍原文 + 项目原创 CC0 概念卡 / 自检题，< 2MB）
+    - assets/offline_pack/pack.json
+    # v0.7.2 N4：官网离线静态二维码（https://freeidea.cc，无 UTM / 无追踪）
+    - assets/share/freeidea_qr.png
+
+# sqlite3 3.9.x 通过 build hook 下载预编译动态库（带 sha256 校验）。
+# 国内网络直连 GitHub Releases 常超时，这里改走镜像前缀；如你的网络可直连 GitHub，
+# 删除下面 hooks 段即可恢复默认地址。
+hooks:
+  user_defines:
+    sqlite3:
+      url_pattern: "https://ghproxy.net/https://github.com/simolus3/sqlite3.dart/releases/download/$RELEASE_TAG/$FILENAME"

@@ -1,0 +1,7 @@
+# 复制为 android/key.properties 后填入真实值（key.properties 已在 .gitignore 中，切勿提交或写进文档）。
+# 也可以在 CI 中不创建本文件，直接用同名环境变量注入（环境变量优先）：
+#   RELEVANT_TO_ME_STORE_PASSWORD / RELEVANT_TO_ME_KEY_PASSWORD / RELEVANT_TO_ME_KEY_ALIAS / RELEVANT_TO_ME_STORE_FILE
+storePassword=请填写
+keyPassword=请填写
+keyAlias=请填写
+storeFile=请填写

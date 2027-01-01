@@ -1,0 +1,28 @@
+# 敏感文件：正式签名证书与密码（切勿提交到公开仓库）
+android/key.properties
+android/app/release-keystore.jks
+android/app/upload-keystore.jks
+*.jks
+*.keystore
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+*.iml
+.idea/
+.vscode/
+
+# Android
+android/.gradle/
+android/local.properties
+android/app/debug/
+android/app/profile/
+android/app/release/
+android/captures/
+*.apk
+*.aab
