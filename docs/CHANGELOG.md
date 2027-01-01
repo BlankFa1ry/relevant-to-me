@@ -2,6 +2,25 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.8.1] - 2027-01-01
+
+主题：**V0.8.1 今日流首屏减负 —— 工具入口收进「···」，路线 / 复习 / 简报 / 上手卡合并为可展开的「今日安排」**。版本 `kAppVersion='0.8.1'`，`pubspec version: 0.8.1+17`；数据库 `schemaVersion=4`，共 **21 张表**（结构未变）；沿用同一正式证书 SHA-256 `cda57bbc3da42de34bb09d23fa10e24063de27dab1ceacc35d3ed1e3438908ed`（alias `relevant_to_me_052`），可覆盖 v0.8.0 / v0.7.4 / v0.7.3 / v0.7.2 / v0.7.1 / v0.7.0 / v0.6.2 / v0.5.2。未新增第三方 Dart 依赖、第三方域名、云端 / 社区 / 书城 / 广告 / 推送或遥测；离线优先，未配 AI Key 全部能力可用；隐私沿用方案 B；ZPD 守门与双向校准未放宽。
+
+### 改动
+- **顶栏只留搜索 + 「···」**：`today_page.dart` 去掉今日流首屏的四格工具条 `_topShortcuts()`；搜索改为顶栏放大镜（`today-search`）；成长回顾、冷却池、稍后再读和刷新今日流收进右上角 `PopupMenuButton`（`today-more-menu`）；「存文章」保留原入口。加载页 `_TodayLoading` 不再渲染工具条。
+- **新增「今日安排」折叠条**（`today-agenda-bar`）：默认只占一行，左侧 `today-agenda-toggle` 负责展开/收起，行内仍保留一键直达的路线入口（无路线 `today-path-entry`「生成我的 7 天路线」，有路线 `today-path-progress`「路线 done/total」）和到期复习入口（仅 `due > 0` 时显示 `today-review-entry`「复习 N 张」）。点开后才显示路线进度卡、复习卡、书架导入提示、3 步上手卡、跳过问卷提示、AI 状态提示与 AI 今日简报。
+- **新手指引不被藏掉**：仍有未关闭的 3 步上手卡时「今日安排」自动展开；关掉上手卡或已有路线后自动收起，用户手动展开/收起后按用户选择保持。`_firstPickKey` 与上手卡第②步滚动定位不变。
+- **今日签与首读 Hero 压薄**：`delight.dart` 的 `DailyOracleCard` 收紧内边距、印章尺寸与字号（签语最多两行，仍可换签）；`_HeroPickCard` 收紧标题字号/行数、内边距、理由条与按钮高度（「开始读这篇」+ 稍后 / 不感兴趣保留）。
+- **「继续读」直达**：首读下方不再隔着工具条和三张卡，直接出现「继续读 · 还有 N 篇」与列表；去掉重复的「更多今日精选」小标题和「带相关理由」提示，改为右侧显示「已读 x / y」。
+- **顺手文案同步**：稍后再读相关提示改为「右上角「···」→「稍后再读」」。
+- **测试同步**：`v06_feedback_fixes_test.dart` 改为验证顶栏搜索 + 「···」菜单四入口与跳转；`v08_delight_test.dart` 验证今日流默认收起「今日安排」、路线入口仍常驻、点开后显示路线 / 复习详情；`v07_u_test.dart` 验证无到期复习时不硬凑复习数字、点开后显示路线进度与复习入口；`v074_flicker_test.dart` 展开「今日安排」后再核对 AI 陪读文案；`route_entry_smoke_test.dart` 继续验证关闭上手卡且无路线时仍可一键进入路线页。
+- **文档与口径同步**：`README` / `docs/README` / `exports/README` / `CHANGELOG` / `docs/CHANGELOG` / `exports/CHANGELOG` / `docs/验收对照.md` / `PRIVACY.md` / `SECURITY.md` / Issue 模板统一 0.8.1、267 例测试与 76 条 info；下载链接与校验值切换到 v0.8.1。
+
+### 验证
+- `flutter analyze --no-pub`：**0 error / 0 warning**（76 条 info，均为既有风格 / 弃用提示）。
+- `flutter test --no-pub`：**267 通过 / 0 失败**（未删除旧测试；按新布局重写入口断言并保留全部回归口径，版本断言同步到 `0.8.1`）。
+- `flutter build apk --release --no-pub` 成功，产物 `exports/relevant-to-me-0.8.1-android-release.apk`（141,430,053 字节；APK SHA-256 `C2BF32D1C1441B630D9083CDD9920878D55243E9170FC2C44C6655873195A883`）；`apksigner verify --print-certs` 证书 SHA-256 `cda57bbc3da42de34bb09d23fa10e24063de27dab1ceacc35d3ed1e3438908ed`，`aapt dump badging` 确认 versionName `0.8.1` / versionCode `17`，可直接覆盖安装。用户已真机体验预览版并确认「这版没有问题」；真实 AI 端点、相册 / 分享、WebView、书架文件选择、TTS 等系统交互项仍标「待实测」。
+
 ## [0.8.0] - 2027-01-01
 
 主题：**V0.8.0 趣味化与阅读仪式升级 —— 每日阅读签、今日首读、水位地形图、自动书封、7 天小径与完成仪式**。版本 `kAppVersion='0.8.0'`，`pubspec version: 0.8.0+16`；数据库 `schemaVersion=4`，共 **21 张表**（结构未变）；沿用同一正式证书 SHA-256 `cda57bbc3da42de34bb09d23fa10e24063de27dab1ceacc35d3ed1e3438908ed`（alias `relevant_to_me_052`），可覆盖 v0.7.4 / v0.7.3 / v0.7.2 / v0.7.1 / v0.7.0 / v0.6.2 / v0.5.2。未新增第三方 Dart 依赖、第三方域名、云端 / 社区 / 书城 / 广告 / 推送或遥测；离线优先，未配 AI Key 全部能力可用；隐私沿用方案 B；ZPD 守门与双向校准未放宽。**真机安装与全新界面观感标「待实测」。**

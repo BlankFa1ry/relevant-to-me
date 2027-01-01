@@ -118,6 +118,9 @@ void main() {
         await tester.pump(const Duration(milliseconds: 80));
       }
       expect(find.byKey(const ValueKey('today-path-progress')), findsOneWidget);
+      // v0.8.1：陪读详情收在「今日安排」里，展开后再核对
+      await tester.tap(find.byKey(const ValueKey('today-agenda-toggle')));
+      await tester.pump();
 
       for (var i = 0; i < 60 && find.textContaining('下一步读 3 天后的复习卡').evaluate().isEmpty; i++) {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));

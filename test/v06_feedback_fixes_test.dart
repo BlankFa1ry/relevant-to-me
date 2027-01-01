@@ -438,7 +438,7 @@ void main() {
       await unmount(tester);
     });
 
-    testWidgets('今日流顶部提供 搜索 / 成长回顾 / 冷却池 / 稍后再读 四入口（v0.6.1 G6）', (tester) async {
+    testWidgets('今日流顶栏提供搜索图标与「···」更多菜单（成长回顾 / 冷却池 / 稍后再读 / 刷新）', (tester) async {
       final db = AppDatabase.withExecutor(NativeDatabase.memory());
       addTearDown(() => db.close());
       final svc = AppServices(db: db, keyStore: MemoryKeyStore());
@@ -455,6 +455,7 @@ void main() {
         await svc.kv.setBool(StateKeys.defaultsSeeded, true);
         await svc.kv.setBool(StateKeys.defaultsSeededV4, true);
         await svc.kv.setBool(StateKeys.defaultsSeededV5, true);
+        await svc.kv.setBool(StateKeys.onboardingHomeGuideDone, true);
         await svc.feeds.addSubscription('https://example.com/feed', title: '示例源', fetchNow: false);
       });
       await tester.pumpWidget(ProviderScope(
@@ -464,13 +465,21 @@ void main() {
         ],
         child: MaterialApp(theme: buildAppTheme(), home: const TodayPage()),
       ));
-      for (var i = 0; i < 30 && find.text('搜索').evaluate().isEmpty; i++) {
+      for (var i = 0; i < 30 && find.byKey(const ValueKey('today-agenda-bar')).evaluate().isEmpty; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(find.text('搜索'), findsOneWidget, reason: '当前页面文本: ${tester.widgetList<Text>(find.byType(Text)).map((e) => e.data).toList()}');
+      expect(find.byKey(const ValueKey('today-search')), findsOneWidget);
+      expect(find.byKey(const ValueKey('today-more-menu')), findsOneWidget);
+      expect(find.byKey(const ValueKey('today-shortcuts')), findsNothing, reason: '四入口不再占据今日流首屏');
+      // 展开「···」：四个入口都收在菜单里
+      await tester.tap(find.byKey(const ValueKey('today-more-menu')));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       expect(find.text('成长回顾'), findsOneWidget);
       expect(find.text('冷却池'), findsOneWidget);
       expect(find.text('稍后再读'), findsOneWidget);
+      expect(find.text('刷新今日流'), findsOneWidget);
       // 点「成长回顾」进入二级页签：本地统计 + 每周回顾
       await tester.tap(find.text('成长回顾'));
       for (var i = 0; i < 8; i++) {

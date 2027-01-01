@@ -81,7 +81,7 @@ class _DailyOracleCardState extends State<DailyOracleCard> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+            padding: const EdgeInsets.fromLTRB(11, 7, 4, 7),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -99,40 +99,40 @@ class _DailyOracleCardState extends State<DailyOracleCard> {
                         Transform.rotate(
                           angle: -0.045,
                           child: Container(
-                            width: 42,
-                            padding: const EdgeInsets.symmetric(vertical: 5),
+                            width: 38,
+                            padding: const EdgeInsets.symmetric(vertical: 4),
                             decoration: BoxDecoration(
                               color: stampColor,
-                              borderRadius: BorderRadius.circular(9),
+                              borderRadius: BorderRadius.circular(8),
                               boxShadow: [BoxShadow(color: stampColor.withValues(alpha: 0.22), blurRadius: 8, offset: const Offset(0, 3))],
                             ),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Text('今日', style: TextStyle(fontSize: 9.5, color: Colors.white70, fontWeight: FontWeight.w600, height: 1.1)),
-                                Text(o.mark, style: const TextStyle(fontSize: 20, color: Colors.white, fontWeight: FontWeight.w900, height: 1.1)),
+                                const Text('今日', style: TextStyle(fontSize: 9, color: Colors.white70, fontWeight: FontWeight.w600, height: 1.05)),
+                                Text(o.mark, style: const TextStyle(fontSize: 18, color: Colors.white, fontWeight: FontWeight.w900, height: 1.05)),
                               ],
                             ),
                           ),
                         ),
-                        const SizedBox(width: 11),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
                                 children: [
-                                  Text(o.seal, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.ink, height: 1.25)),
-                                  const SizedBox(width: 7),
-                                  Container(width: 14, height: 1, color: AppColors.inkFaint.withValues(alpha: 0.4)),
-                                  const SizedBox(width: 7),
+                                  Text(o.seal, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppColors.ink, height: 1.2)),
+                                  const SizedBox(width: 6),
+                                  Container(width: 12, height: 1, color: AppColors.inkFaint.withValues(alpha: 0.4)),
+                                  const SizedBox(width: 6),
                                   Expanded(
-                                    child: Text(o.tip, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: AppColors.inkFaint, height: 1.3)),
+                                    child: Text(o.tip, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.8, color: AppColors.inkFaint, height: 1.25)),
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 4),
-                              Text(o.line, style: const TextStyle(fontSize: 13.8, color: AppColors.inkSoft, height: 1.48, fontWeight: FontWeight.w500)),
+                              const SizedBox(height: 2),
+                              Text(o.line, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.8, color: AppColors.inkSoft, height: 1.35, fontWeight: FontWeight.w500)),
                             ],
                           ),
                         ),
@@ -140,13 +140,15 @@ class _DailyOracleCardState extends State<DailyOracleCard> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: 2),
                 IconButton(
                   key: const ValueKey('daily-oracle-shuffle'),
                   tooltip: '换一签',
                   onPressed: _shuffle,
-                  icon: const Icon(Icons.casino_outlined, size: 19, color: AppColors.inkFaint),
+                  icon: const Icon(Icons.casino_outlined, size: 18, color: AppColors.inkFaint),
                   visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
                 ),
               ],
             ),

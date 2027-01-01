@@ -126,6 +126,7 @@ void main() {
     final svc = await makeSvc(db);
     await tester.runAsync(() async {
       await svc.offlinePack.ensureSeeded(now: DateTime.now());
+      await svc.kv.setBool(StateKeys.onboardingHomeGuideDone, true);
     });
     tester.view.physicalSize = const Size(500, 2200);
     tester.view.devicePixelRatio = 1.0;
@@ -147,12 +148,24 @@ void main() {
       }
       expect(find.byKey(const ValueKey('daily-oracle-card')), findsOneWidget);
       expect(find.byKey(const ValueKey('today-hero-pick')), findsOneWidget);
-      expect(find.byKey(const ValueKey('today-shortcuts')), findsOneWidget);
+      expect(find.byKey(const ValueKey('today-agenda-bar')), findsOneWidget);
+      expect(find.byKey(const ValueKey('today-agenda-toggle')), findsOneWidget);
+      expect(find.byKey(const ValueKey('today-shortcuts')), findsNothing, reason: '工具入口已收进右上角「···」菜单');
+      expect(find.byKey(const ValueKey('today-search')), findsOneWidget);
+      expect(find.byKey(const ValueKey('today-more-menu')), findsOneWidget);
       expect(find.text('今日首读'), findsOneWidget);
-      expect(find.text('搜索'), findsOneWidget);
-      expect(find.text('成长回顾'), findsOneWidget);
-      expect(find.text('冷却池'), findsOneWidget);
-      expect(find.text('稍后再读'), findsOneWidget);
+      // v0.8.1：默认收起——路线/复习/简报/上手卡不占首屏，点开才展开
+      expect(find.byKey(const ValueKey('today-path-entry')), findsOneWidget, reason: '无路线时常驻入口仍在那一行里');
+      expect(find.byKey(const ValueKey('today-path-entry-detail')), findsNothing);
+      expect(find.byKey(const ValueKey('today-review-entry-detail')), findsNothing);
+      expect(find.text('今日安排'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('today-agenda-toggle')));
+      for (var i = 0; i < 20 && find.byKey(const ValueKey('today-path-entry-detail')).evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.byKey(const ValueKey('today-path-entry-detail')), findsOneWidget);
+      expect(find.byKey(const ValueKey('today-review-entry-detail')), findsOneWidget);
       expect(tester.takeException(), isNull);
     } finally {
       await tester.pumpWidget(const SizedBox.shrink());

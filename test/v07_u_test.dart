@@ -723,14 +723,21 @@ void main() {
         child: MaterialApp(theme: buildAppTheme(), home: const TodayPage()),
       ));
       try {
-        for (var i = 0; i < 40 && find.textContaining('我的路线').evaluate().isEmpty; i++) {
+        for (var i = 0; i < 40 && find.byKey(const ValueKey('today-path-progress')).evaluate().isEmpty; i++) {
           await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
           await tester.pump(const Duration(milliseconds: 80));
         }
-        expect(find.byKey(const ValueKey('today-review-entry')), findsOneWidget);
+        // v0.8.1：路线信息常驻在「今日安排」一行里，但默认收起详情卡
+        expect(find.byKey(const ValueKey('today-agenda-bar')), findsOneWidget);
+        expect(find.byKey(const ValueKey('today-path-progress')), findsOneWidget);
+        expect(find.byKey(const ValueKey('today-review-entry')), findsNothing, reason: '无到期复习时不在那一行硬凑数字');
+        expect(find.byKey(const ValueKey('today-review-entry-detail')), findsNothing);
+        expect(find.text('3 步上手'), findsNothing, reason: '已有路线时不展开 3 步上手');
+        await tester.tap(find.byKey(const ValueKey('today-agenda-toggle')));
+        await tester.pump();
+        expect(find.byKey(const ValueKey('today-review-entry-detail')), findsOneWidget);
         expect(find.textContaining('今日复习'), findsWidgets);
         expect(find.textContaining('我的路线'), findsWidgets);
-        expect(find.text('3 步上手'), findsNothing, reason: '已有路线时 3 步上手不占位');
         expect(tester.takeException(), isNull);
       } finally {
         await tester.pumpWidget(const SizedBox.shrink());
@@ -740,8 +747,8 @@ void main() {
   });
 
   group('U8 全链路口径统一与回归', () {
-    test('版本 0.8.0 / schema 4 / 21 张表 / 统一读完阈值与防抖口径存在', () async {
-      expect(kAppVersion, '0.8.0');
+    test('版本 0.8.1 / schema 4 / 21 张表 / 统一读完阈值与防抖口径存在', () async {
+      expect(kAppVersion, '0.8.1');
       final db = AppDatabase.withExecutor(NativeDatabase.memory());
       addTearDown(db.close);
       expect(db.schemaVersion, 4);

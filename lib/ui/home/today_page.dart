@@ -48,6 +48,8 @@ class _TodayPageState extends ConsumerState<TodayPage> {
   final ScrollController _listController = ScrollController();
   final GlobalKey _firstPickKey = GlobalKey();
   bool _guideDismissedLocally = false;
+  // v0.8.1：今日安排默认收起；null 表示按「是否还有新手指引」自动决定，用户手动展开/收起后固定。
+  bool? _agendaOverride;
 
   @override
   void dispose() {
@@ -233,7 +235,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     await svc.articles.skipArticle(pv.article.id, reason);
     if (!mounted) return;
     if (reason == SkipReason.later) {
-      showAppSnack(context, '已放进「稍后再读」，可在今日流顶部「稍后再读」里找回');
+      showAppSnack(context, '已放进「稍后再读」，可在右上角「···」→「稍后再读」里找回');
       ref.invalidate(deferredProvider);
     } else if (reason == SkipReason.badSource && pv.article.subscriptionId > 0 && await svc.articles.isSourceDownweighted(pv.article.subscriptionId)) {
       if (!mounted) return;
@@ -308,19 +310,57 @@ class _TodayPageState extends ConsumerState<TodayPage> {
             icon: const Icon(Icons.bookmark_add_outlined, size: 18),
             label: const Text('存文章', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
           ),
-          // v0.6.0 F6 / v0.6.1 G2+G4+G6：顶部入口精简为 搜索 / 成长回顾（统计+每周回顾两页签）/ 冷却池 / 稍后再读；设置页只留配置项
+          // v0.8.1：搜索单独留在顶栏，成长回顾 / 冷却池 / 稍后再读 / 刷新收进「···」，
+          // 首页首屏不再被一整排工具入口占掉。
           IconButton(
-            tooltip: '刷新',
-            onPressed: _refreshing ? null : _refresh,
-            icon: _refreshing
-                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.2))
-                : const Icon(Icons.refresh_rounded),
+            key: const ValueKey('today-search'),
+            tooltip: '搜索',
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchPage())),
+            icon: const Icon(Icons.search_rounded, size: 22, color: AppColors.inkSoft),
+            visualDensity: VisualDensity.compact,
+          ),
+          PopupMenuButton<String>(
+            key: const ValueKey('today-more-menu'),
+            tooltip: '更多',
+            icon: const Icon(Icons.more_horiz_rounded, size: 22, color: AppColors.inkSoft),
+            padding: EdgeInsets.zero,
+            onSelected: (v) {
+              switch (v) {
+                case 'refresh':
+                  if (!_refreshing) _refresh();
+                case 'growth':
+                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GrowthReviewPage()));
+                case 'cooldown':
+                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CooldownPage()));
+                case 'later':
+                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LaterPage()));
+              }
+            },
+            itemBuilder: (ctx) => [
+              const PopupMenuItem(
+                value: 'growth',
+                child: Row(children: [Icon(Icons.insights_rounded, size: 18), SizedBox(width: 10), Text('成长回顾')]),
+              ),
+              const PopupMenuItem(
+                value: 'cooldown',
+                child: Row(children: [Icon(Icons.ac_unit_rounded, size: 18), SizedBox(width: 10), Text('冷却池')]),
+              ),
+              const PopupMenuItem(
+                value: 'later',
+                child: Row(children: [Icon(Icons.bookmark_added_outlined, size: 18), SizedBox(width: 10), Text('稍后再读')]),
+              ),
+              const PopupMenuDivider(),
+              const PopupMenuItem(
+                value: 'refresh',
+                child: Row(children: [Icon(Icons.refresh_rounded, size: 18), SizedBox(width: 10), Text('刷新今日流')]),
+              ),
+            ],
           ),
           const SizedBox(width: 4),
         ],
       ),
       body: infoAsync.when(
-        loading: () => _TodayLoading(boot: boot, topShortcuts: _topShortcuts()),
+        loading: () => _TodayLoading(boot: boot),
         error: (e, _) => EmptyState(
           icon: Icons.error_outline_rounded,
           title: '今日流加载失败',
@@ -334,7 +374,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
           _pickCount = picks.length;
           // 首启还在后台抓取、一篇都还没出来 → 显示带进度的加载页（不回退到“没有内容”的空态）
           if (boot.running && picks.isEmpty) {
-            return _TodayLoading(boot: boot, topShortcuts: _topShortcuts());
+            return _TodayLoading(boot: boot);
           }
           return NotificationListener<ScrollNotification>(
             onNotification: _onScroll,
@@ -384,46 +424,20 @@ class _TodayPageState extends ConsumerState<TodayPage> {
                 )
               : _AllReadHero(count: picks.length),
         ),
-        const SizedBox(height: 12),
-        _topShortcuts(),
-        _pathProgressCard(),
-        _reviewEntryCard(),
-        if (_showBookHint) ...[
-          NoticeBar.gray(
-            '想系统补这个领域？去书架导入一本 TXT/MD/EPUB',
-            actionLabel: '去书架',
-            onAction: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BookshelfPage())),
-          ),
-          const SizedBox(height: 10),
-        ],
-        _homeGuideCard(),
-        if (info.skippedOnboarding && info.behaviorCount < info.behaviorThreshold) ...[
-          NoticeBar.brand(
-            '你跳过了问卷：当前用默认画像 + 离线规则为你挑选（不需要 AI、断网也能算）。读几篇、点几个高亮，推荐会越来越准。',
-            icon: Icons.tune_rounded,
-            actionLabel: '补填画像',
-            onAction: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfileEditPage())),
-          ),
-          const SizedBox(height: 10),
-        ],
-        ..._statusBanners(status),
-        // v0.3：AI 今日简报（仅配置了 AI 时出现，本地规则模式不打扰）
-        if (status?.aiActive == true) ...[
-          _briefingCard(picks),
-          const SizedBox(height: 10),
-        ],
+        const SizedBox(height: 10),
+        // v0.8.1：路线 / 复习 / 简报 / 上手卡收进一条可展开的「今日安排」，
+        // 首屏只留 签 + 今日首读 + 一条安排，下面直接接「继续读」。
+        _todayAgenda(info, status, picks),
+        const SizedBox(height: 8),
         if (restAll.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 6, 4, 10),
+            padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
             child: Row(
               children: [
-                Text(hero == null ? '今天读过的 · 回头看看' : '今日精选 · 接着读', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
+                Text(hero == null ? '今天读过的 · 回头看看' : '继续读 · 还有 ${restAll.length} 篇', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
                 const SizedBox(width: 8),
-                Text('已读 $readCount / ${picks.length}', style: const TextStyle(fontSize: 12.5, color: AppColors.inkFaint)),
                 const Spacer(),
-                const Icon(Icons.auto_awesome, size: 13, color: AppColors.inkFaint),
-                const SizedBox(width: 4),
-                const Text('带相关理由', style: TextStyle(fontSize: 12, color: AppColors.inkFaint)),
+                Text('已读 $readCount / ${picks.length}', style: const TextStyle(fontSize: 12, color: AppColors.inkFaint)),
               ],
             ),
           ),
@@ -439,23 +453,17 @@ class _TodayPageState extends ConsumerState<TodayPage> {
           ),
           const SizedBox(height: 12),
         ],
-        if (rest.isNotEmpty) ...[
-          const Padding(
-            padding: EdgeInsets.fromLTRB(4, 4, 4, 10),
-            child: Text('更多今日精选（继续下滚可见）', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
+        for (var i = 0; i < rest.length; i++) ...[
+          _PickCard(
+            pv: rest[i],
+            index: shownCount + i + 1,
+            progress: progressMap[rest[i].article.id] ?? 0,
+            onTap: () => _openPick(rest[i]),
+            onWhy: () => _whyMe(rest[i]),
+            onDefer: () => _skipSheet(rest[i], deferOnly: true),
+            onSkip: () => _skipSheet(rest[i]),
           ),
-          for (var i = 0; i < rest.length; i++) ...[
-            _PickCard(
-              pv: rest[i],
-              index: shownCount + i + 1,
-              progress: progressMap[rest[i].article.id] ?? 0,
-              onTap: () => _openPick(rest[i]),
-              onWhy: () => _whyMe(rest[i]),
-              onDefer: () => _skipSheet(rest[i], deferOnly: true),
-              onSkip: () => _skipSheet(rest[i]),
-            ),
-            const SizedBox(height: 12),
-          ],
+          const SizedBox(height: 12),
         ],
         if (readCount == picks.length && picks.isNotEmpty)
           Padding(
@@ -523,7 +531,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
       return Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: SoftCard(
-          key: const ValueKey('today-path-entry'),
+          key: const ValueKey('today-path-entry-detail'),
           onTap: _openPathPage,
           padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
           child: Row(
@@ -551,7 +559,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: SoftCard(
-        key: const ValueKey('today-path-progress'),
+        key: const ValueKey('today-path-progress-detail'),
         onTap: _openPathPage,
         padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
         child: Row(
@@ -591,7 +599,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: SoftCard(
-        key: const ValueKey('today-review-entry'),
+        key: const ValueKey('today-review-entry-detail'),
         onTap: _openReviewPage,
         padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
         child: Row(
@@ -685,43 +693,131 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     );
   }
 
-  Widget _topShortcuts() {
-    Widget item(IconData icon, String label, VoidCallback onTap) {
-      return Expanded(
-        child: InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+  /// v0.8.1：把路线 / 复习 / 简报 / 上手卡收进一条紧凑的「今日安排」。
+  /// 默认收起；仍有 3 步上手卡时自动展开。收起时路线（无路线时是「生成我的 7 天路线」）
+  /// 和到期复习仍是一行内可点的直达入口，保证路线入口常驻。
+  Widget _todayAgenda(TodayInfo info, AiRuntimeStatus? status, List<PickView> picks) {
+    final pathAsync = ref.watch(pathProvider);
+    final view = pathAsync.hasValue ? pathAsync.value : null;
+    final due = ref.watch(dueReviewsProvider).value?.length ?? 0;
+    final state = ref.watch(appStateProvider).value ?? const <String, String>{};
+    final guideVisible = !_guideDismissedLocally && state[StateKeys.onboardingHomeGuideDone] != '1' && view == null;
+    final expanded = _agendaOverride ?? guideVisible;
+    final showBriefing = status?.aiActive == true;
+    final routeLabel = view == null ? '生成我的 7 天路线' : '路线 ${view.doneCount}/${view.totalCount}';
+
+    return Container(
+      key: const ValueKey('today-agenda-bar'),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.62),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.line.withValues(alpha: 0.75), width: 0.8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 2, 4, 2),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 16, color: AppColors.inkSoft),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.4, fontWeight: FontWeight.w600, color: AppColors.inkSoft)),
+                Expanded(
+                  child: InkWell(
+                    key: const ValueKey('today-agenda-toggle'),
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => setState(() => _agendaOverride = !expanded),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.event_note_rounded, size: 16, color: AppColors.brand),
+                          const SizedBox(width: 5),
+                          const Expanded(
+                            child: Text('今日安排', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
+                          ),
+                          if (due == 0 && guideVisible) ...[
+                            const SizedBox(width: 4),
+                            const Text('新手指引', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppColors.accent)),
+                          ] else if (due == 0 && showBriefing) ...[
+                            const SizedBox(width: 4),
+                            const Text('简报', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppColors.brand)),
+                          ],
+                          const SizedBox(width: 2),
+                          Icon(expanded ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 18, color: AppColors.inkFaint),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
+                InkWell(
+                  key: ValueKey(view == null ? 'today-path-entry' : 'today-path-progress'),
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: _openPathPage,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.route_rounded, size: 15, color: AppColors.brand),
+                        const SizedBox(width: 4),
+                        Text(routeLabel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.brand)),
+                        const Icon(Icons.chevron_right_rounded, size: 16, color: AppColors.brand),
+                      ],
+                    ),
+                  ),
+                ),
+                if (due > 0)
+                  InkWell(
+                    key: const ValueKey('today-review-entry'),
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: _openReviewPage,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 9, 6, 9),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.replay_rounded, size: 14, color: AppColors.reviewBlue),
+                          const SizedBox(width: 3),
+                          Text('复习 $due 张', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.reviewBlue)),
+                        ],
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
-        ),
-      );
-    }
-
-    Widget divider() => Container(width: 1, height: 12, color: AppColors.line);
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        key: const ValueKey('today-shortcuts'),
-        children: [
-          item(Icons.search_rounded, '搜索', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchPage()))),
-          divider(),
-          item(Icons.insights_rounded, '成长回顾', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GrowthReviewPage()))),
-          divider(),
-          item(Icons.ac_unit_rounded, '冷却池', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CooldownPage()))),
-          divider(),
-          item(Icons.bookmark_added_outlined, '稍后再读', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LaterPage()))),
+          if (expanded)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _pathProgressCard(),
+                  _reviewEntryCard(),
+                  if (_showBookHint) ...[
+                    NoticeBar.gray(
+                      '想系统补这个领域？去书架导入一本 TXT/MD/EPUB',
+                      actionLabel: '去书架',
+                      onAction: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BookshelfPage())),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  _homeGuideCard(),
+                  if (info.skippedOnboarding && info.behaviorCount < info.behaviorThreshold) ...[
+                    NoticeBar.brand(
+                      '你跳过了问卷：当前用默认画像 + 离线规则为你挑选（不需要 AI、断网也能算）。读几篇、点几个高亮，推荐会越来越准。',
+                      icon: Icons.tune_rounded,
+                      actionLabel: '补填画像',
+                      onAction: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfileEditPage())),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  ..._statusBanners(status),
+                  // v0.3：AI 今日简报（仅配置了 AI 时出现，本地规则模式不打扰）
+                  if (showBriefing && picks.isNotEmpty) ...[
+                    _briefingCard(picks),
+                    const SizedBox(height: 6),
+                  ],
+                ],
+              ),
+            ),
         ],
       ),
     );
@@ -878,11 +974,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         children: [
           if (_refreshing) _refreshStrip(),
           const DailyOracleCard(),
-          _topShortcuts(),
-          _pathProgressCard(),
-          _reviewEntryCard(),
-          _homeGuideCard(),
-          ..._statusBanners(status),
+          _todayAgenda(info, status, const []),
           EmptyState(
             icon: Icons.rss_feed_rounded,
             title: '还没有订阅任何信源',
@@ -902,9 +994,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
       children: [
         if (_refreshing) _refreshStrip(),
         const DailyOracleCard(),
-        _topShortcuts(),
-        _pathProgressCard(),
-        ..._statusBanners(status),
+        _todayAgenda(info, status, const []),
         NoticeBar.gray('今天的够得着读完了，明天再来或去冷却池看看', actionLabel: '刷新', onAction: _refresh),
         const SizedBox(height: 18),
         const SectionTitle('笔记再浮现', subtitle: '翻出你之前高亮过的句子，看看现在是否读出了新意思'),
@@ -940,8 +1030,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
 
 class _TodayLoading extends StatelessWidget {
   final BootState boot;
-  final Widget? topShortcuts;
-  const _TodayLoading({this.boot = const BootState(), this.topShortcuts});
+  const _TodayLoading({this.boot = const BootState()});
 
   @override
   Widget build(BuildContext context) {
@@ -979,7 +1068,6 @@ class _TodayLoading extends StatelessWidget {
             ),
           ),
         ),
-        if (topShortcuts != null) Positioned(top: 12, left: 16, right: 16, child: topShortcuts!),
       ],
     );
   }
@@ -1035,18 +1123,18 @@ class _HeroPickCard extends StatelessWidget {
             top: 2,
             child: Text(
               '01',
-              style: TextStyle(fontSize: 54, fontWeight: FontWeight.w900, height: 1, letterSpacing: -2, color: AppColors.brand.withValues(alpha: 0.085)),
+              style: TextStyle(fontSize: 46, fontWeight: FontWeight.w900, height: 1, letterSpacing: -2, color: AppColors.brand.withValues(alpha: 0.085)),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(17, 15, 16, 13),
+            padding: const EdgeInsets.fromLTRB(16, 12, 14, 11),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                       decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(9)),
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
@@ -1063,46 +1151,46 @@ class _HeroPickCard extends StatelessWidget {
                     if (pct > 2) Pill(text: '已读 $pct%', fg: AppColors.reviewBlue, bg: AppColors.reviewSoft, fontSize: 11),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 9),
                 Padding(
                   padding: const EdgeInsets.only(right: 4),
                   child: Text(
                     a.title,
-                    maxLines: 3,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 21.5, fontWeight: FontWeight.w800, height: 1.36, letterSpacing: 0.1),
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 20.5, fontWeight: FontWeight.w800, height: 1.3, letterSpacing: 0.1),
                   ),
                 ),
                 if (fillNote != null) ...[
-                  const SizedBox(height: 7),
+                  const SizedBox(height: 5),
                   Text(
                     fillNote,
                     key: ValueKey('pick-fill-note-${a.id}'),
-                    maxLines: 2,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11.2, color: Color(0xFF6B5320), height: 1.4, fontWeight: FontWeight.w500),
+                    style: const TextStyle(fontSize: 11, color: Color(0xFF6B5320), height: 1.35, fontWeight: FontWeight.w500),
                   ),
                 ],
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
+                  padding: const EdgeInsets.fromLTRB(9, 6, 3, 6),
                   decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE7E3D7), width: 0.7)),
                   child: Row(
                     children: [
-                      Container(width: 3, height: 28, decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(2))),
-                      const SizedBox(width: 8),
-                      Expanded(child: Text(reasonText, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF234E44), height: 1.45))),
+                      Container(width: 3, height: 23, decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(2))),
+                      const SizedBox(width: 7),
+                      Expanded(child: Text(reasonText, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF234E44), height: 1.38))),
                       InkWell(
                         key: ValueKey('hero-why-${a.id}'),
                         borderRadius: BorderRadius.circular(8),
                         onTap: onWhy,
                         child: const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                          padding: EdgeInsets.symmetric(horizontal: 5, vertical: 3),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text('为什么', style: TextStyle(fontSize: 11.5, color: AppColors.brand, fontWeight: FontWeight.w600)),
+                              Text('为什么', style: TextStyle(fontSize: 11.2, color: AppColors.brand, fontWeight: FontWeight.w600)),
                               Icon(Icons.chevron_right_rounded, size: 15, color: AppColors.brand),
                             ],
                           ),
@@ -1111,14 +1199,14 @@ class _HeroPickCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 7),
                 Text(
                   '${pv.subscription?.title ?? displaySourceTitle(a.subscriptionId, const {})} · 约 $mins 分钟',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: AppColors.inkFaint),
+                  style: const TextStyle(fontSize: 11.5, color: AppColors.inkFaint),
                 ),
-                const SizedBox(height: 11),
+                const SizedBox(height: 8),
                 Row(
                   children: [
                     Expanded(
@@ -1127,7 +1215,7 @@ class _HeroPickCard extends StatelessWidget {
                         onPressed: onTap,
                         style: FilledButton.styleFrom(
                           backgroundColor: AppColors.brand,
-                          minimumSize: const Size(0, 44),
+                          minimumSize: const Size(0, 40),
                           padding: const EdgeInsets.symmetric(horizontal: 14),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
                         ),
@@ -1135,7 +1223,7 @@ class _HeroPickCard extends StatelessWidget {
                         label: const Text('开始读这篇', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                       ),
                     ),
-                    const SizedBox(width: 7),
+                    const SizedBox(width: 6),
                     IconButton(
                       key: ValueKey('pick-defer-${a.id}'),
                       tooltip: '稍后',
@@ -1143,7 +1231,7 @@ class _HeroPickCard extends StatelessWidget {
                       icon: const Icon(Icons.schedule_rounded, size: 19, color: AppColors.inkSoft),
                       style: IconButton.styleFrom(
                         backgroundColor: Colors.white.withValues(alpha: 0.78),
-                        minimumSize: const Size(42, 42),
+                        minimumSize: const Size(40, 40),
                         side: const BorderSide(color: Color(0xFFE4DFD3), width: 0.8),
                       ),
                     ),
@@ -1154,7 +1242,7 @@ class _HeroPickCard extends StatelessWidget {
                       icon: const Icon(Icons.visibility_off_outlined, size: 19, color: AppColors.inkSoft),
                       style: IconButton.styleFrom(
                         backgroundColor: Colors.white.withValues(alpha: 0.78),
-                        minimumSize: const Size(42, 42),
+                        minimumSize: const Size(40, 40),
                         side: const BorderSide(color: Color(0xFFE4DFD3), width: 0.8),
                       ),
                     ),
@@ -1417,7 +1505,7 @@ class SkipReasonSheet extends StatelessWidget {
               const SizedBox(height: 10),
               if (deferOnly) ...[
                 const Text(
-                  '把它放进「稍后再读」清单：不再占今天的 10 条，也不会被当作“不感兴趣”扣分；有空时点今日流顶部「稍后再读」继续读。',
+                  '把它放进「稍后再读」清单：不再占今天的 10 条，也不会被当作“不感兴趣”扣分；有空时点右上角「···」→「稍后再读」继续读。',
                   style: TextStyle(fontSize: 12.5, color: AppColors.inkFaint, height: 1.55),
                 ),
                 const SizedBox(height: 8),
